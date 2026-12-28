@@ -1,28 +1,32 @@
-# 重新生成离线游戏
+# 运行和构建
 
-这个包已包含运行所需资源。解压到任意目录，用 Python 3.9 或更高版本在该目录运行以下命令。
+在仓库根目录使用 Python 3.9 或更高版本。构建只依赖标准库。网页游戏使用原生 WebGL 2 和 Web Audio。
 
-```sh
-python build.py
-```
+| 操作 | 命令 |
+| --- | --- |
+| 生成离线版 `src/林间来信.html` | `python src/build.py` |
+| 更新仓库根目录的在线版 `index.html` | `python src/build.py --web` |
+| 验证在线版是否与当前源码一致 | `python src/build.py --web --check` |
+| 本地预览在线版 | `python -m http.server 8000 --bind 127.0.0.1` |
 
-将生成「林间来信.html」。这是无外部依赖的单文件，直接用桌面 Chrome 或 Edge 打开即可。修改源文件后重新运行相同命令。
+启动预览服务后打开 [本地试玩](http://127.0.0.1:8000/)。在线版需要 HTTP 服务读取 `src/assets`，`src/index.html` 是模板。离线版把资源编入同一文件，直接打开即可。构建时按文件内容为资源生成版本号，换车和换地图使用同一套加载逻辑。
 
-## 文件索引
+## 代码索引
 
-- index.html · style.css　界面结构、控件和横竖屏布局。index.html 是构建模板。
-- math.js　相机与矩阵工具、网格解包和基础构形。
-- nature.js　路线与高程、湿地、树木、花和菌菇原型。
-- scene.js　物种分布、木屋、桥、灯、路牌、信件和蝴蝶。
-- drive.js　轮胎接触、悬架、转向、车速、辅助和镜头编排。
-- renderer.js · shaders.js　渲染管线、照明、阴影、反射、粒子和移轴后处理。
-- main.js · ui.js　关卡流程、存档设置、输入设备、拍照和签收。
-- audio.js　独立音轨、车速联动与循环衔接。
-- assets/bank.gz　林下扫描物件的索引网格。
-- assets/home.gz　MEGA 主车身、玻璃、车轮和简化部件。
-- assets/full.gz　原模档的完整座舱、内层玻璃和四套车轮。
-- assets/*.webp · assets/*.mp3　运行用纹理、法线、天空环境和四条声音轨。
+| 文件 | 内容 |
+| --- | --- |
+| `index.html`、`style.css`、`ui.js`、`garage.js` | 控件、车型和地图、键盘、触屏、标准手柄与连屏布局 |
+| `main.js`、`drive.js`、`audio.js` | 状态机、车辆运动、轮胎、运镜、拍照、签收和分轨声音 |
+| `loader.js`、`math.js`、`cars.js` | 按路线加载、二进制网格、量化属性和车辆部件 |
+| `nature.js`、`maps.js`、`scene.js` | 路线、地形、森林、桥和木屋 |
+| `world.js`、`geometry.js`、`coast.js`、`winter.js` | 地图生命周期、环境构件、海岸和雪岭 |
+| `city.js`、`rail.js`、`weather.js` | 城市、霓虹、湿路、电车、雨雪 |
+| `surface.js`、`materials.js` | 四轮扫掠、压痕图集、胎纹和地表形变 |
+| `renderer.js`、`shaders.js`、`lighting.js` | 相机、材质、光照、反射、后处理和移轴 |
+| `optimize.js`、`shade.js`、`hud.js` | 几何剔除、静态阴影、地形预载、时域抗锯齿和帧时统计 |
 
-自定义网格均以 GZip 封装。解压后前四个字节是小端 32 位 JSON 描述长度，之后是 UTF-8 描述与二进制顶点、索引块。读取逻辑见 math.js 中的 decodeFile。
+## 运行资源
 
-本包用于编辑和构建浏览器游戏。独立的 Blender 工程、成片和原始工程文件未重复装入此包。材质来源见「素材来源.md」。
+`assets/bank.gz` 是自然扫描物件。`home.gz` 和 `full.gz` 分别包含 MEGA 的常规组件与原模增量，`i6.gz` 和 `livis.gz` 是另外两款车的独立资源。WebP 贴图、场景明信片与 MP3 音轨的出处见[素材来源](素材来源.md)。
+
+网格使用 gzip 封装。解压后的前四字节给出小端 JSON 描述长度，接着是 UTF-8 描述和二进制顶点、索引块。车辆顶点按 16 字节存储位置、八面体法线、UV、环境遮蔽和材质。大网格的分组给出基址和索引数。车轮相同字节的预测残差会在解包时逐字节还原，详见 `math.js` 的 `decodeFile`。

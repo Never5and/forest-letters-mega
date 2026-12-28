@@ -87,7 +87,9 @@ class Devices{
   const steer=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','Space'].includes(k);
   if(steer)e.preventDefault();
   if(e.repeat)return;
-  if(g.state==='home'&&(k==='Enter'||k==='KeyW'||k==='ArrowUp'))g.start(false);
+  if(g.state==='home'&&['ArrowLeft','ArrowRight'].includes(k))g.selectRide((g.route+(k==='ArrowLeft'?3:1))%4,g.model);
+  else if(g.state==='home'&&/^Digit[123]$/.test(k))g.selectRide(g.route,+k.slice(-1)-1);
+  else if(g.state==='home'&&(k==='Enter'||k==='KeyW'||k==='ArrowUp'))g.start(false);
   else if(g.state==='home'&&k==='KeyT')g.start(true);
   else if(g.state==='done'&&k==='Enter')g.start(g.lastAuto);
   else if(k==='KeyF')fullscreen();
@@ -113,6 +115,9 @@ class Devices{
   if(!pad)return control;
   let pressed=i=>{let down=!!pad.buttons[i]?.pressed;let trigger=down&&!this.buttons[i];this.buttons[i]=down;return trigger};
   if(pressed(9))g.escape();
+  let left=pressed(14),right=pressed(15),lb=pressed(4),rb=pressed(5);
+  if(g.state==='home'&&(left||right))g.selectRide((g.route+(left?3:1))%4,g.model);
+  if(g.state==='home'&&(lb||rb))g.selectRide(g.route,(g.model+(lb?2:1))%3);
   if(pressed(0)){if(g.state==='home'||g.state==='done')g.start(false);else if(g.state==='pause')g.escape()}
   if(pressed(1)&&['pause','prefs','photo'].includes(g.state))g.escape();
   if(pressed(3)&&g.state==='drive')g.nextLens();if(pressed(2)&&g.state==='drive')g.switchCruise();
@@ -143,9 +148,11 @@ function bindInterface(game){
   pilot:()=>game.switchCruise(),pilotMini:()=>game.switchCruise(),swap:()=>{game.escape();game.switchCruise()},retry:()=>location.reload()
  };
  for(let id of Object.keys(click))$(id).onclick=e=>{e.currentTarget.blur();click[id]()};
- for(let id of ['gfx','lighting'])$all('#'+id+' button').forEach(b=>b.onclick=()=>{
+ for(let id of ['gfx','lighting','display'])$all('#'+id+' button').forEach(b=>b.onclick=()=>{
   let value=+b.dataset.v;
-  if(id==='gfx')game.detail(value);else game.light=value;
+  if(id==='gfx')game.detail(value);
+  else if(id==='display'){game.display=value;setDisplay(game)}
+  else game.light=value;
   selected(id,value);game.dirty=true;game.store()
  });
  selected('gfx',game.quality);selected('lighting',game.light);
@@ -160,12 +167,12 @@ function bindInterface(game){
  };
  slider('focusRange','dof');slider('musicLevel','music');slider('airLevel','air');slider('ev','exposure');slider('aperture','dof');
  $('focal').oninput=()=>{game.lens.refocus=+($('focal').value)/100;putSlider('focal',round(game.lens.refocus*100));game.dirty=true};
- for(let [id,key] of [['helpSteer','assisted'],['useTouch','touch'],['lamps','head']]){
+ for(let [id,key] of [['target60','target60'],['showFps','showFps'],['helpSteer','assisted'],['useTouch','touch'],['lamps','head']]){
   $(id).checked=game[key];
-  $(id).onchange=()=>{game[key]=$(id).checked;game.dirty=true;game.store();game.readout()}
+  $(id).onchange=()=>{game[key]=$(id).checked;if(key==='target60'){game.meter.restart();game.renderer.fit()}game.dirty=true;game.store();game.readout()}
  }
  document.addEventListener('fullscreenchange',()=>setIcon('expand',document.fullscreenElement?'collapse':'expand'));
- window.addEventListener('resize',()=>{if(game.renderer&&game.loaded){game.renderer.fit();game.dirty=true}});
+ window.addEventListener('resize',()=>{setDisplay(game);if(game.renderer&&game.loaded){game.renderer.fit();game.dirty=true}});
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&game.state==='drive')game.pause();
   game.audio?.visibility()

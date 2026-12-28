@@ -2,11 +2,16 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#132920">
-<meta name="description" content="驾驶理想 MEGA 穿过雨后的森林，给溪畔小屋送一封信。">
-<title>林间来信 ‧ MEGA</title>
+<meta name="description" content="在四条移轴风景路线上驾驶理想 MEGA、i6 或 L9 Livis，送一封跨越四季的信。">
+<meta property="og:title" content="林间来信 · 四季">
+<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，去给远方的人送一封信。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://never5and.github.io/forest-letters-mega/docs/screenshots/00.jpg">
+<meta property="og:url" content="https://never5and.github.io/forest-letters-mega/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzM3MmQiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmU5YTgiIHN0cm9rZS13aWR0aD0iMy4xIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyMiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjMwIiByeD0iNCIvPjxwYXRoIGQ9Ik0xMiAyNWwyMCAxNCAyMC0xNE0xMiA1MGwxNC0xNG0xMiAwIDE0IDE0TTMxIDIwQzMzIDkgNDIgOCA0OCA5Yy0yIDYtOCA5LTE3IDExWm0tMSAwYy0yLTYtNS05LTEyLTggMiA1IDYgNyAxMiA4WiIvPjwvZz48L3N2Zz4="><title>林间来信 · 四季</title>
 <style>/*style.css*/</style></head>
 <body data-page="load">
-<canvas id="view" aria-label="驾驶理想 MEGA 穿过林道"></canvas>
+<canvas id="view" aria-label="林间来信 · 四季 3D 驾驶游戏"></canvas>
 <div id="shade"></div>
 <header id="toolbar">
  <button class="disc" id="lens" aria-label="切换镜头" title="切换镜头   C" data-ico="camera"></button>
@@ -18,17 +23,19 @@
 </header>
 <div id="home" class="page">
  <div class="welcome">
-  <div class="eyebrow"><i data-ico="mail"></i><span>LETTERS FROM THE WOODS</span></div>
-  <h1>林间来信</h1>
-  <p class="lead">雨停了。给溪畔小屋送一封信吧。</p>
+  <div class="eyebrow"><i data-ico="mail"></i><span id="stamp">LETTERS FROM THE WOODS</span><span id="stampDistance"></span></div>
+  <h1 class="brush"><span id="homeTitle">林间来信</span><img alt="" id="coverInk"></h1>
+  <p class="lead" id="headline">雨停了。给溪畔小屋送一封信吧。</p>
+  <div id="fleet" role="group" aria-label="选择车辆"></div>
   <div class="choices">
    <button class="paper" id="go">开始驾驶<i data-ico="right"></i></button>
    <button class="ghost" id="tour"><i data-ico="play"></i>自动巡游</button>
   </div>
  </div>
- <div id="edition"><i data-ico="ridge"></i><span>理想 MEGA Home</span><span class="sep"></span>晨露林道<span class="routeSize">458 m</span></div>
+ <nav id="postcards" aria-label="选择路线"></nav>
 </div>
 <section id="gameplay" class="page">
+ <div id="liveFps" hidden></div>
  <div id="route">
   <i class="routeMark" data-ico="mail"></i>
   <div class="routeBox">
@@ -66,28 +73,31 @@
 </section>
 <section id="interrupt" class="page overlay">
  <div class="menu" id="pauseMenu">
-  <div class="eyebrow"><i data-ico="sprig"></i>林间小憩</div>
+  <div class="eyebrow"><i data-ico="sprig"></i>旅途小憩</div>
   <h2 id="pauseTitle">晨露林道</h2>
-  <p id="pauseDesc"></p>
+  <p id="pauseDesc"></p><div id="pausePerf" class="perf" hidden></div>
   <button class="paper" id="resume">继续旅程<i data-ico="right"></i></button>
   <button class="line" id="swap">自动巡游</button>
   <button class="line" id="settings">画面与声音</button>
   <button class="line" id="restart">重新出发</button>
-  <button class="line" id="leave">返回林口</button>
+  <button class="line" id="leave">选择车辆与路线</button>
  </div>
 </section>
 <section id="settingsPage" class="page overlay">
  <div class="options">
   <div class="optTop"><h2>旅途设置</h2><button class="disc" id="close" data-ico="x" aria-label="关闭设置"></button></div>
   <div class="form">
-   <div class="row wide"><span>画质</span><div class="switch" id="gfx"><button data-v="0">流畅</button><button data-v="1">均衡</button><button data-v="2">精细</button><button data-v="3" title="完整 MEGA 模型，建议独立显卡">原模</button></div></div>
+   <div class="row wide"><span>画质</span><div class="switch" id="gfx"><button data-v="0">流畅</button><button data-v="1">均衡</button><button data-v="2">精细</button><button data-v="3" title="完整车辆模型">原模</button></div></div>
    <div class="row wide"><span>光线</span><div class="switch" id="lighting"><button data-v="0">雨后晨光</button><button data-v="1">林间夕照</button></div></div>
+   <label class="row" title="根据实际帧时调整内部渲染分辨率和反射更新频率，保留所选模型和纹理">优先 60 帧<input id="target60" type="checkbox"></label>
+   <label class="row">显示帧率<input id="showFps" type="checkbox"></label>
+   <div class="row wide" id="displayRow"><span>大连屏取景</span><div class="switch" id="display"><button data-v="0">自动</button><button data-v="1">左屏</button><button data-v="2">居中</button><button data-v="3">右屏</button></div></div>
    <label class="row">移轴景深<input id="focusRange" type="range" min="0" max="170"></label>
    <label class="row">音乐<input id="musicLevel" type="range" min="0" max="100"></label>
    <label class="row">环境音<input id="airLevel" type="range" min="0" max="100"></label>
    <label class="row">转向辅助<input id="helpSteer" type="checkbox"></label>
    <label class="row">触屏按键<input id="useTouch" type="checkbox"></label>
-   <label class="row">日间照明<input id="lamps" type="checkbox"></label>
+   <label class="row">车辆大灯<input id="lamps" type="checkbox"></label>
   </div>
   <div class="legend">
    <span>WASD 或方向键驾驶　空格刹停　R 回正</span>
@@ -95,18 +105,18 @@
    <span>V 巡游运镜　L 车灯　F 全屏　M 静音</span>
   <span>支持触屏和手柄，巡游时按方向或油门即可接管</span>
   </div>
-  <footer>理想 MEGA Home 2026　·　Powered by Poly Haven</footer>
+  <footer id="versionLine">林间来信 · 四季</footer>
  </div>
 </section>
 <section class="page" id="done">
  <div class="message">
-  <div class="eyebrow"><i data-ico="mail"></i><span>溪畔小屋 已签收</span></div>
-  <h2>信，送到了。</h2>
-  <p>谢谢你来。屋里刚好煮了茶。</p>
-  <div id="receipt"></div>
+  <div class="eyebrow"><i data-ico="mail"></i><span id="postmark">溪畔小屋 已签收</span></div>
+  <h2 class="brush"><span>信，送到了。</span><img alt="" id="endInk"></h2>
+  <p id="reply">谢谢你来。屋里刚好煮了茶。</p>
+  <div id="receipt"></div><div id="finishPerf" class="perf" hidden></div>
   <div class="choices">
    <button id="again" class="paper">再走一遍<i data-ico="reset"></i></button>
-   <button id="backHome" class="ghost">回到林口</button>
+   <button id="backHome" class="ghost">换条路线</button>
   </div>
  </div>
 </section>
@@ -115,18 +125,36 @@
  <div data-ico="sprig" id="sprig"></div>
  <div id="loadingTitle">林间来信</div>
  <div id="loadingLine"><span></span></div>
- <div id="loadingText">正在准备林道</div>
+ <div id="loadingText" role="status">正在准备旅程</div>
  <button id="retry" class="ghost" hidden>重新加载</button>
  </div>
 </div>
-<script>
+<script id="landCode">
 /*math.js*/
-/*shaders.js*/
+/*loader.js*/
 /*nature.js*/
+/*maps.js*/
+</script><script>
+/*shaders.js*/
+/*surface.js*/
+/*lighting.js*/
+/*materials.js*/
+/*weather.js*/
+/*coast.js*/
+/*winter.js*/
+/*rail.js*/
+/*city.js*/
 /*scene.js*/
 /*renderer.js*/
+/*geometry.js*/
+/*cars.js*/
+/*world.js*/
+/*optimize.js*/
+/*shade.js*/
 /*drive.js*/
 /*audio.js*/
 /*ui.js*/
+/*garage.js*/
+/*hud.js*/
 /*main.js*/
 </script><script type="application/json" id="files">/*assets*/</script></body></html>

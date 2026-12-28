@@ -36,23 +36,32 @@ function viewScene(p,look,angle,aspect,far=160,top=up,near=.14){
  let view=cameraView(p,look,top),proj=persp(angle,aspect,near,far);
  return {p,look,angle,aspect,near,far,view,proj,m: mm(proj,view),dir:unit(sub(look,p)),right:[view[0],view[4],view[8]],up:[view[1],view[5],view[9]]}
 }
-function project(cam,v){let p=vec(cam.view,v),k=-p[2];return [p[0]*cam.proj[0]/k,p[1]*cam.proj[5]/k,k]}
+function project(cam,v){let p=vec(cam.view,v),k=-p[2];return [p[0]*cam.proj[0]/k-cam.proj[8],p[1]*cam.proj[5]/k-cam.proj[9],k]}
 const $=id=>document.getElementById(id), $all=sel=>[...document.querySelectorAll(sel)];
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 function getBytes(s){let t=atob(s),b=new Uint8Array(t.length);for(let i=0;i<b.length;i++)b[i]=t.charCodeAt(i);return b}
-async function decodeFile(s){
- let stream=new Blob([getBytes(s)]).stream().pipeThrough(new DecompressionStream('gzip'));
+async function decodeFile(s,packed=false){
+ let bytes=await assetBytes(s);
+ let stream=new Blob([bytes]).stream();
+ if(bytes[0]===31&&bytes[1]===139)stream=stream.pipeThrough(new DecompressionStream('gzip'));
  let data=await new Response(stream).arrayBuffer(),u=new Uint8Array(data),end=4+new DataView(data).getUint32(0,true);
  let desc=JSON.parse(new TextDecoder().decode(u.subarray(4,end)));
  let map={};
  for(let q of desc.meshes){
   let n=q.n,k=q.c,b=q.offset+end,arr=new Uint8Array(n*16),short=new Uint16Array(arr.buffer),norm=new Int16Array(arr.buffer);
-  let a=new Float32Array(n*12);
+  // Restore repeated axle bytes exactly before independence of the
+  // four wheels during steering, suspension travel and braking.
+  if(q.predict!==undefined){
+   const base=q.predict+end;
+   for(let j=0;j<q.bytes;j++)u[b+j]+=u[base+j]
+  }
+  let a=packed?arr:new Float32Array(n*12);
   for(let c=0;c<16;c++)for(let j=c;j<arr.length;j+=16)arr[j]=u[b++];
   let px=0,py=0,pz=0;
   for(let i=0;i<n;i++){
    let j=i*8,t=i*12;
    px=(px+short[j])&65535;py=(py+short[j+1])&65535;pz=(pz+short[j+2])&65535;
+   if(packed){short[j]=px;short[j+1]=py;short[j+2]=pz;continue}
    a[t]=px*q.span[0]/65535+q.lo[0];a[t+1]=py*q.span[1]/65535+q.lo[1];a[t+2]=pz*q.span[2]/65535+q.lo[2];
    let x=norm[j+3]/32767,y=norm[j+4]/32767,z=1-abs(x)-abs(y);
    if(z<0){let X=(1-abs(y))*(x<0?-1:1);y=(1-abs(x))*(y<0?-1:1);x=X}
@@ -61,10 +70,10 @@ async function decodeFile(s){
    a[t+6]=short[j+5]*q.du[0]/65535+q.uv[0];a[t+7]=short[j+6]*q.du[1]/65535+q.uv[1];
    a[t+8]=arr[i*16+14]/255;a[t+9]=arr[i*16+15];a[t+10]=1;a[t+11]=1
   }
-  let ids=n<65536?new Uint16Array(k):new Uint32Array(k),bytes=new Uint8Array(ids.buffer),s=ids.BYTES_PER_ELEMENT;
+  let ids=n<65536||q.groups?new Uint16Array(k):new Uint32Array(k),bytes=new Uint8Array(ids.buffer),s=ids.BYTES_PER_ELEMENT;
   for(let c=0;c<s;c++)for(let j=c;j<bytes.length;j+=s)bytes[j]=u[b++];
   for(let i=1;i<ids.length;i++)ids[i]+=ids[i-1];
-  map[q.name]={a,i:ids,atlas:q.atlas||'',n:k}
+  map[q.name]={a,i:ids,atlas:q.atlas||'',n:k,attrib:packed?{groups:q.groups,lo:q.lo,span:q.span,uvRect:[...q.uv,...q.du]}:null}
  }
  return {map,desc}
 }

@@ -1,16 +1,55 @@
-"""Rebuild the standalone single-file game from the bundled code and assets. Python standard library only."""
-import base64,json
+"""Build the WebGL game with Python 3.9+ and no external packages."""
+import argparse
+import base64
+import hashlib
+import json
 from pathlib import Path
-root=Path(__file__).resolve().parent
-source=(root/'index.html').read_text(encoding='utf8')
-for filename in ('style.css', 'math.js', 'shaders.js', 'nature.js', 'scene.js', 'renderer.js', 'drive.js', 'audio.js', 'ui.js', 'main.js'):
-    mark='/*'+filename+'*/'
-    assert source.count(mark)==1,mark
-    source=source.replace(mark,(root/filename).read_text(encoding='utf8'))
-assets={p.name:base64.b64encode(p.read_bytes()).decode('ascii') for p in sorted((root/'assets').iterdir()) if p.suffix in ('.gz','.webp','.mp3')}
-if not all(n in assets for n in ('home.gz','bank.gz','full.gz','tune.mp3','ambience.mp3','roll.mp3','brook.mp3')):
-    raise FileNotFoundError('Missing game assets')
-source=source.replace('/*assets*/',json.dumps(assets,separators=(',',':')))
-output=root/'林间来信.html'
-output.write_bytes(source.replace('\n','\r\n').encode('utf8'))
-print(output.name,output.stat().st_size,'bytes')
+import re
+
+
+SOURCE = Path(__file__).resolve().parent
+ASSET_DIR = SOURCE / 'assets'
+FILES = tuple(sorted(p.name for p in ASSET_DIR.iterdir()
+                     if p.is_file() and p.suffix in {'.mp3', '.webp', '.gz'}))
+
+
+def read(name):
+    return (SOURCE / name).read_text(encoding='utf-8')
+
+
+def bundle(web=False):
+    html = re.sub(r'/\*([a-zA-Z0-9]+\.(js|css))\*/', lambda m: read(m[1]), read('index.html'))
+    if html.count('/*assets*/') != 1:
+        raise ValueError('Expected one resource dictionary in index.html')
+    images = {}
+    for name in FILES:
+        if not re.fullmatch(r'[A-Za-z0-9_-]+\.[a-z0-9]+', name):
+            raise ValueError('Unsupported resource name ' + name)
+        data = (ASSET_DIR / name).read_bytes()
+        if web:
+            stamp = hashlib.sha256(data).hexdigest()[:12]
+            images[name] = './src/assets/' + name + '?rev=' + stamp
+        else:
+            images[name] = base64.b64encode(data).decode('ascii')
+    return html.replace('/*assets*/', json.dumps(images, separators=(',', ':'))).encode('utf-8')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--web', action='store_true', help='Generate the streaming index.html at repository root')
+    parser.add_argument('--check', action='store_true', help='Verify an existing build without overwriting it')
+    args = parser.parse_args()
+    if args.web and SOURCE.name != 'src':
+        parser.error('--web expects the repository layout with a src/ directory')
+    target = SOURCE.parent / 'index.html' if args.web else SOURCE / '林间来信.html'
+    data = bundle(args.web)
+    if args.check:
+        if not target.is_file() or target.read_bytes() != data:
+            raise SystemExit('Out of date: ' + str(target))
+    else:
+        target.write_bytes(data)
+    print(target.name, len(FILES), 'assets,', len(data), 'bytes')
+
+
+if __name__ == '__main__':
+    main()

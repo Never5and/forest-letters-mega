@@ -3,8 +3,8 @@ function inverseRigid(m){
  return basis([x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]],[-dot(p,x),-dot(p,y),-dot(p,z)])
 }
 class Ride{
- constructor(wheels){this.wheels=wheels;this.jump(0)}
- jump(s,d=0){
+ constructor(wheels,spec=FLEET[0]){this.wheels=wheels;this.spec=spec;this.rad=spec.rad;this.base=spec.base;this.jump(0)}
+ jump(s,d=MAP===NIGHT?-1.886:0){
   this.turn=0;this.s=s;this.d=d;this.yaw=roadAngle(s);this.spin=0;this.steer=0;this.brake=0;this.v=0;
   this.roll=this.pitch=this.thrust=this.h=this.vy=this.vr=this.vp=0;
   this.updatePose(0,true)
@@ -16,12 +16,12 @@ class Ride{
   for(let j=0;j<4;j++){
    let a=vec(base,this.wheels[j]);let y=roadH(a[0],-a[2]);
    y=.65*y+.175*(roadH(a[0],-a[2]+.182)+roadH(a[0],-a[2]-.182));
-   heights.push(y);a[1]=y+.364;
+   heights.push(y);a[1]=y+this.rad-.011-(MAP===WINTER?.038:MAP===COAST?.024:0);
    this.wheelXYZ.push(...a,1);
    this.axles.push(transform(a,yaw+(j<2?this.steer:0),this.spin,0))
   }
   let [a,b,c,d]=heights,h=(a+b+c+d)*.25;
-  let pitch=atan((a+b-c-d)/6.6)+this.thrust*.004;
+  let pitch=atan((a+b-c-d)/(2*this.base))+this.thrust*.004;
   let roll=atan((b+d-a-c)/3.44)-clamp(this.steer*this.v*this.v*.0028,-.057,.057);
   if(snap){this.h=h;this.pitch=pitch;this.roll=roll}
   else{
@@ -45,24 +45,26 @@ function frameCar(car,angle=0,elev=24,distance=12,fov=39,aspect=16/9,lead=1,shif
 }
 
 // The route's world length includes bends. Progress always uses this table.
-const METRES=(()=>{let a=[0];for(let s=0;s<END;s++)a.push(a[s]+hypot(1,centre(s+1)-centre(s),rise(s+1)-rise(s)));return a})();
+let METRES=[];function setMetres(){let a=[0];for(let s=0;s<END;s++)a.push(a[s]+hypot(1,centre(s+1)-centre(s),rise(s+1)-rise(s)));METRES=a}setMetres();
 const progressAt=s=>mix(METRES[clamp(floor(s),0,END)],METRES[clamp(ceil(s),0,END)],s-floor(s));
 const remaining=s=>METRES[END]-progressAt(s);
-const region=s=>s<88?'晨露林道':s<179?'蕨叶坡':s<226?'听溪桥':s<325?'野花谷':s<402?'杉树林':'溪畔小屋';
+const region=s=>current().areas[s<88?0:s<179?1:s<226?2:s<325?3:s<402?4:5];
 Ride.prototype.step=function(dt,input,cruise,assisted){
  let s=this.s,v=this.v,dir=sign(v)||1,road=roadAngle(s),delta=near(road,this.yaw),speed=abs(v);
  let curve=(roadAngle(s+1.55)-roadAngle(s-1.55))/3.1;
- let b=abs(s-BR),r=remaining(s),bridge=smooth(21,13,b);
+ let b=abs(s-BR),r=remaining(s),bridge=MAP?0:smooth(21,13,b);
  let limit=mix(max(.96,(width(s)-1.31)*(1-.32*abs(sin(road)))),1.65,bridge);
- let cliff=clamp((abs(this.d)/limit-.701)*3.35);
+ let low=MAP===NIGHT?-4.511:-limit,high=MAP===NIGHT?.02:limit;
+ let cliff=clamp((abs((this.d-(low+high)*.5)/((high-low)*.5))-.701)*3.35);
  let steer=clamp(input.steer,-1,1);
  this.turn=damp(this.turn||0,steer,9,dt);
  let bias=cruise?.165*sin(.073*s)+.124*cos(.141*s):0;
- if(s>414)bias=mix(bias,.45,smooth(414,END,s));
+ if(MAP===NIGHT)bias-=1.886;
+ else if(s>414)bias=mix(bias,.45,smooth(414,END,s));
  let correction=dir*atan((this.d-bias)*.179);
  let guide=(cruise?1:assisted?.936:.33);
  let desired=correction*guide*(1-.69*abs(this.turn))-dir*this.turn*(.354+.147*exp(-speed*.13));
- let match=atan(3.3*curve*cos(this.yaw));
+ let match=atan(this.base*curve*cos(this.yaw));
  let rate=clamp((desired-delta)*(cruise?1.24:1.21)*dir+guide*match,-.48,.48);
  this.steer=damp(this.steer,rate,11.8,dt);
  let accel=0,slip=0;
@@ -85,28 +87,56 @@ Ride.prototype.step=function(dt,input,cruise,assisted){
  v=clamp(v+dt*accel,-4.41,13.68);
  if(v<0&&s<=0)v=0;
  if(v>0)v=min(v,max(1.1,sqrt(4.86*r)));
- let rot=v/3.3*tan(this.steer);
+ let rot=v/this.base*tan(this.steer);
  let yaw=this.yaw+rot*dt;
  let biasA=near(road,yaw);
  yaw=road+clamp(biasA,-.614,.614);
  let path=clamp(s+cos(yaw)*v*dt,0,END);
  let xd=centre(s)+this.d-sin(yaw)*v*dt-centre(path);
- if(abs(xd)>limit){
-  xd=sign(xd)*limit;
+ if(xd<low||xd>high){
+  xd=clamp(xd,low,high);
   if(sign(xd)*dir*near(road,yaw)<0)yaw=damp(yaw,road+.036*sign(xd)*dir,10,dt);
   v*=exp(-dt*.99);slip=1
  }
- let flex=smooth(17.9,13.1,b);
+ let flex=MAP?0:smooth(17.9,13.1,b);
  if(flex&&abs(xd)>1.47)xd=mix(xd,1.47*sign(xd),flex);
  this.yaw=yaw;this.d=xd;this.s=path;this.v=v;this.hit=slip;
- this.spin=(this.spin-dt*v/.375)%TAU;
+ this.spin=(this.spin-dt*v/this.rad)%TAU;
  this.updatePose(dt);
  return path>=END-.004
 };
-// The automatic tour combines the primary follow camera and five travelling shots.
+// Each route combines the follow camera with a set of travelling shots.
 // All have a common target near the car. Manual steering always restores a rear view.
 function tourShot(s,look,basic){
  let t=(a,b)=>clamp((s-a)/(b-a));
+ if(MAP===COAST){
+  if(s>=82.5&&s<109.8){
+   let k=t(82.5,109.8);
+   return [-37+12*k+look*.41,16.8+7.2*k,12.72+2.1*k,37.8,1.47,0,1.12,.79,1.08]
+  }
+  if(s>=280&&s<310){
+   let k=t(280,310);
+   return [-49+20*k+look*.44,27-8.3*k,17.2-3.1*k,39.6,2.28,0,1.29,.84,.924]
+  }
+  if(s>=384&&s<416.8){
+   let k=t(384,416.8);
+   return [19-7.7*k+look*.51,8.7+5.79*k,10.36+3.21*k,42.1,2.64+.74*k,0,1.73,.63,.64]
+  }
+ }
+ if(MAP===WINTER){
+  if(s>=131&&s<169){
+   let k=t(131,169);
+   return [look*.48+22-12*k,10.77-.71*sin(k*PI),8.84-.62*k,37.1,.55,0,.827,.724,.746]
+  }
+  if(s>=273&&s<308){
+   let k=t(273,308);
+   return [-42-24*sin(PI*k)+look*.4,18.9+4.26*k,14.58+2.36*sin(PI*k),42.6,1.22,0,1.7,.62,.64]
+  }
+  if(s>=323&&s<355){
+   let k=t(323,355);
+   return [look*.7+18-21*k,14+4.1*k,10.78+.91*k,37.24,1.52,0,.98,.804,.86]
+  }
+ }
  if(s>=41&&s<79){
   let k=t(41,79);
   return [-151+16*k+look*.53,14.8+4.9*k,10.83+.86*k,35.41-.86*k,.32,0,1.04,.97,.965]
@@ -131,7 +161,7 @@ function tourShot(s,look,basic){
 }
 class Lens{
  constructor(){this.set(0);this.reset();this.seat=null}
- reset(){this.heading=null;this.lift=null;this.orbitX=this.orbitY=0;this.moving=false;this.wait=0;this.zoom=1}
+ reset(){this.raw=null;this.arrival=null;this.heading=null;this.lift=null;this.orbitX=this.orbitY=0;this.moving=false;this.wait=0;this.zoom=1}
  set(i){this.preset=i>=0&&i<=4?i:0;this.wait=0;this.zoom=1;this.orbitX=this.orbitY=0;this.seat=null}
  drag(x,y){this.orbitX+=x;this.orbitY=clamp(this.orbitY+y,-47,53);this.wait=2.7}
  zoomBy(k){this.zoom=clamp(this.zoom*k,.634,1.65);this.wait=3.5}
@@ -155,7 +185,7 @@ class Lens{
   }
   const look=near(c.yaw,this.heading)/RAD;
   let offset=auto?14*sin(.031*z+.62)+4*sin(z*.082):2;
-  const bridge=smooth(28,9,abs(z-BR)),bend=clamp((roadAngle(z+4)-roadAngle(z-5))*1.97,-1,1);
+  const bridge=MAP?0:smooth(28,9,abs(z-BR)),bend=clamp((roadAngle(z+4)-roadAngle(z-5))*1.97,-1,1);
   const poses=[
    [look+offset-bend*8,20.3+min(3,speed*.32)+bridge*3.2,12.32+speed*.091,35.8+speed*.144,1.7+min(1.1,.115*speed),0,.83,1,1.26],
    [look+14,36.6,18.45,32.82,2.2,0,.78,1.32,1.89],
@@ -178,18 +208,63 @@ class Lens{
    let drift=sin(.149*time);
    next=aspect<=1.2?[-145+2.8*drift,20.5,11.42,47.2,.08,0,1.96,1.11,.89]:[-139+3.8*drift,14.6+.9*cos(.213*time),10.8+.23*cos(.19*time),aspect>2.8?32:36.5,0,-min(3.34,1.37*aspect),1.28,1.036,.96]
   }else if(at){
-   let u=smooth(.13,3.35,game.finishTime);
-   next=next.map((x,i)=>mix(x,[-26,19.8,16.48,39.8,2.49,narrow?1.08:-.4,2.43,.79,.57][i],u));
+   if(!this.arrival)this.arrival=(this.raw||next).slice();
+   const u=smooth(.04,3.46,game.finishTime);
+   const offset=superWide&&game.side?0:1;
+   let landing=[
+    [-26,19.8,16.48,39.8,2.49,narrow?1.08:-.4,2.43,.79,.57],
+    [72,13.5,10.31,46.1,.46,narrow?-.16:-2.26*offset,2.01,.52,.43],
+    [54,7.2,17.86,55.6,.77,narrow?0:-3.96*offset,6.69,.49,.24],
+    [-26,20.5,15.9,40.1,2.49,narrow?.43:-1.*offset,2.43,.74,.57]
+   ][MAP];
+   if(narrow){landing[2]*=1.19;landing[3]+=9.3}
+   if(narrow&&MAP===NIGHT)landing=[53,16.4,16.3,58,.75,-.22,2.22,.55,.48];
+   next=this.arrival.map((x,i)=>mix(x,landing[i],u));
   }else if(photo&&this.frozen){
    next=this.frozen.slice()
+  }
+  if(MAP===NIGHT){
+   if(home)next=aspect<=1.2?[146,12.8,10.8,45,0,0,1.98,.79,.64]:[143+2.85*sin(.17*time),11.84,10.548,36,0,-min(3.19,1.27*aspect),1.286,.76,.768];
+   else if(!at&&!photo){
+    let u=next.slice();
+    let front=abs(u[0])>86;
+    u[0]=front?149+4*sin(z*.043):clamp(u[0],-12,19);
+    if(this.preset!==1){
+     u[1]=front?10.8:clamp(u[1]*.61,8.9,14.3);
+     u[2]=min(11.62,u[2]);u[3]=38.;u[4]=front?-.18:2.661;
+    }
+    u[7]*=.742;u[8]*=.836;
+    if(auto&&this.preset===4){
+     // Follow the passing tram in a single shot, clear of its roof and wires.
+     if(z>=191.1&&z<212.8){
+      const k=clamp((z-191.1)/21.7);
+      u=[147+12*k+look*.37,10.28+4.34*k,10.3+.86*k,38.1,.14,0,.958,.65,.63]
+     }else if(z>=131&&z<169){
+      let k=(z-131)/38;
+      u=[look*.55-12+22*k,8.4+2.94*k,9.52+1.55*k,39.33,1.52,0,.865,.592,.58]
+     }else if(z>=237&&z<267){
+      let k=(z-237)/30;
+      u=[-153-11.4*k+look*.65,13.81-5.12*k,10.6-1.55*k,37.71,.18,0,.984,.701,.637]
+     }else if(z>=323&&z<355){
+      let k=(z-323)/32;
+      u=[14+11*k+look*.55,12.09-4.18*k,9.96-.73*k,37.71,.83,0,.915,.693,.65]
+     }
+    }
+    next=u
+   }
+  }
+  if(home&&superWide){next=next.slice();next[5]=0}
+  if(home&&aspect<=1.2){
+   next=next.slice();next[2]*=max(1.057,.445/aspect);
+   next[6]=.95
   }
   let pose=next;
   if(!home&&!photo&&!at&&game.launch<1.52){
    let f=smooth(0,1.52,game.launch);
    pose=next.map((x,i)=>mix([-26,23.85,14.3,35.36,1.42,.61,1.04,.96,1.2][i],x,f))
   }
-  if(narrow&&!home&&!photo){pose=pose.slice();pose[3]+=9.7;pose[2]*=1.09}
-  if(!photo){this.raw=pose.slice();this.wasChasing=chase}
+  if(narrow&&!home&&!photo&&!at){pose=pose.slice();pose[3]+=9.7;pose[2]*=1.09}
+  if(!photo&&!at){this.raw=pose.slice();this.wasChasing=chase}
   let [az,elev,d,fov,lead,shift,focus,aperture,tilt]=pose;
   if(!home&&!at){
    let delta=abs(this.orbitX)+abs(this.orbitY)*.53,k=smooth(0,32,delta);
@@ -207,9 +282,12 @@ class Lens{
   let lift=home?0:this.lift-c.p[1];
   let eye=add(cam.p,[0,lift,0]),aim=add(cam.look,[0,lift,0]);
   if(!home||abs(clearance-eye[1])<1.5)eye[1]=max(clearance,eye[1]);
+  if(MAP===NIGHT)eye[0]=clamp(eye[0],centre(-eye[2])-5.243,centre(-eye[2])+5.243);
   cam=viewScene(eye,aim,cam.angle,aspect,151);
   cam.focusZ=dot(sub(add(c.p,[0,.95,0]),cam.p),cam.dir)+(photo?this.refocus||0:at?1.64:0);
   cam.aperture=aperture*game.dof;cam.tilt=tilt;cam.exposure=game.exposure;
-  return cam
+  let side=home?(superWide?.48:0):(game.side||0)*.5;
+  // Offset the projection instead of translating the camera through a tree or a shop.
+  return offsetView(cam,-side,home?(aspect<=1.2?.034:-.023):0)
  }
 }

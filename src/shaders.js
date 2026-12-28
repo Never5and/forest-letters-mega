@@ -28,7 +28,9 @@ layout(location=5) in vec4 i1;
 layout(location=6) in vec4 i2;
 uniform mat4 VP,model;
 uniform int kind;
-uniform float tick,flex,note;
+uniform float tick,flex,note,flexSize;
+uniform vec3 carMin,carScale;
+uniform vec4 carUV;
 uniform highp sampler2D elevation;
 uniform vec3 observer;
 out vec3 wp,wn,tint;
@@ -38,11 +40,17 @@ out vec2 tex;
 void main(){
  surface=color;tex=uv;tint=vec3(1.);coverage=1.;
  #ifdef CAR
- wp=(model*vec4(position,1.)).xyz;
- wn=mat3(model)*normal;
+ vec3 vert=position*carScale+carMin;
+ wp=(model*vec4(vert,1.)).xyz;
+ vec3 nn=vec3(normal.xy,1.-abs(normal.x)-abs(normal.y));
+ if(nn.z<0.)nn.xy=(1.-abs(nn.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),nn.xy));
+ wn=mat3(model)*normalize(nn);
+ tex=uv*carUV.zw+carUV.xy;
+ surface=vec4(color.x*(1./255.),color.y,1.,1.);
  if(flex>.5){
-  float contact=max(0.,model[3].y-wp.y-.354);
-  wp.y+=contact*.57;wp.x+=sign(position.x)*contact*.15;
+  surface.zw=vert.yz;
+  float contact=max(0.,model[3].y-wp.y-flexSize);
+  wp.y+=contact*.57;wp.x+=sign(vert.x)*contact*.15;
  }
  #elif defined(GROUND)
  wp=position;wn=normal;
@@ -63,6 +71,32 @@ void main(){
   float r=sin(tick*4.65+i1.w)*1.19;
   mat2 flutter=mat2(cos(r),sin(r),-sin(r),cos(r));p.xy=flutter*p.xy;n.xy=flutter*n.xy;
  }
+ if(kind==0&&mark==5.){
+  float t=tick+i1.w;
+  float coast=sin(t*.637);
+  float beating=smoothstep(-.67,.58,sin(t*1.41));
+  float side=sign(p.x),flexion=.151+beating*.585*sin(t*12.4);
+  if(color.a==25.){
+   float s=abs(p.x),w=.427*i1.x;
+   float outer=-.238+.271*beating*sin(t*12.4-1.07);
+   float a=min(w,s),b=max(0.,s-w);
+   p.x=side*(a*cos(flexion)+b*cos(flexion+outer));
+   p.y+=a*sin(flexion)+b*sin(flexion+outer);
+   float phi=flexion+outer*step(w,s);
+   n=vec3(-side*sin(phi),cos(phi),0.);
+  }
+  float bank=coast*.403;
+  p.xy=mat2(cos(bank),sin(bank),-sin(bank),cos(bank))*p.xy;
+  float turn=t*.443;
+  p.xz=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*p.xz
+     +vec2(9.7*cos(turn),-9.7*sin(turn));
+  p.y+=1.063*sin(.861*t)+.41*cos(1.49*t);
+ }
+ if(kind==0&&mark==6.){
+  float tilt=.045*sin(tick*1.52+i1.w);
+  p.xy=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*p.xy;
+  p.y+=.131*sin(tick*1.26+i1.w);
+ }
  vec2 rot=vec2(cos(i0.w),sin(i0.w));mat2 twist=mat2(rot.x,-rot.y,rot.y,rot.x);
  p.xz=twist*p.xz;n.xz=twist*n.xz;
  wp=p+i0.xyz;wn=unitv(n);tint=i2.rgb;
@@ -82,7 +116,7 @@ void main(){
   float earth=textureLod(elevation,mark,0.).r;
   wp.y+=clamp(earth-.28-i0.y,-3.5,2.5)*(1.-smoothstep(.01,3.95,position.y));
  }
- if(kind==1||kind==3||(kind==0&&(color.a==1.||color.a==2.||color.a==3.||color.a==12.))){
+ if(kind==1||kind==3||(kind==0&&(color.a==1.||color.a==2.||color.a==3.||color.a==12.||color.a==19.))){
   float k=kind==3?.65:kind==1?min(p.y*.42,.9):clamp(p.y,0.,.63);
   float wind=sin(1.24*tick+wp.z*.31+wp.x*.42)+.48*sin(tick*1.8+wp.z*1.14+i1.w);
   wp+=vec3(.058,.011,.025)*wind*k;
@@ -92,13 +126,16 @@ void main(){
 }
 `;
 GLSL.cast=`
+in vec4 surface;
 in vec2 tex;
+uniform sampler2D branchlets;
 uniform sampler2D albedo;
 uniform int kind;
 void main(){
 #ifndef GROUND
 #ifndef CAR
  if((kind==1||kind==3)&&texture(albedo,tex).a<.39)discard;
+ if(kind==0&&surface.w==21.&&texture(branchlets,tex).a<.294)discard;
 #endif
 #endif
 }
@@ -106,9 +143,15 @@ void main(){
 GLSL.env=`
 uniform sampler2D env;
 uniform vec3 sun,lightCol,skyCol,sunGlow;
-uniform float daylight;
+uniform float daylight,lightingMode;
+uniform int climate;
 vec2 unwrap(vec3 D){return vec2(.5+atan(D.z,D.x)*.15915494,acos(clamp(D.y,-.9999,.9999))*.31830989);}
 vec3 probe(vec3 D,float lod){
+ if(climate==1){
+  float h=smoothstep(-.3,.96,D.y);
+  vec3 city=mix(vec3(.029,.023,.042),vec3(.032,.073,.146),h);
+  return city+vec3(.057,.089,.126)*pow(max(0.,1.-abs(D.y)),7.);
+ }
  vec3 enc=textureLod(env,unwrap(D),lod).rgb;
  enc=enc*enc;
  vec3 energy=.55*enc/max(vec3(.018),1.-enc);
@@ -140,20 +183,43 @@ float PCF(sampler2DShadow map,vec3 q,float t){
  r+=texture(map,q+vec3(-t*.36,t*1.11,0.))+texture(map,q+vec3(t*.36,-t*1.11,0.));
  return (r+p0*1.34)*.1872659;
 }
-float visibility(vec3 X,vec3 N){
+uniform vec3 focus;
+uniform mat4 carProj;
+uniform sampler2DShadow carShadow;
+uniform float carTexel;
+float fieldShade(vec3 X,vec3 N){
  float l=sat(dot(N,sun));
+ vec2 cover=(lm1*vec4(X-focus,0.)).xy;
+ float metric=dot(cover,cover);
  vec3 p1=(lm1*vec4(X+N*(.012+.023*(1.-l))+sun*.02,1.)).xyz*.5+.5;
+ if(metric<.098)return PCF(shadow1,p1,texels.x);
  vec3 p2=(lm2*vec4(X+N*.076+sun*.059,1.)).xyz*.5+.5;
- float guard=max(abs(p1.x-.5),abs(p1.y-.5));
- if(guard<.463)return PCF(shadow1,p1,texels.x);
  float p=PCF(shadow2,p2,texels.y);
- return guard>=.493?p:mix(PCF(shadow1,p1,texels.x),p,smoothstep(.463,.493,guard));
+ p=mix(p,1.,smoothstep(3.32,5.76,metric));
+ if(metric>=.342)return p;
+ return mix(PCF(shadow1,p1,texels.x),p,smoothstep(.098,.342,metric));
+}
+float visibility(vec3 X,vec3 N){
+ float sv=fieldShade(X,N);
+ vec3 D=X-focus;
+ // Long sunset shadows stay attached at grazing angles.
+ float down=max(.0,-dot(D,sun));
+ float reach=min(42.,5.3+2.51/max(.065,sun.y));
+ if(dot(D,D)>reach*reach)return sv;
+ vec3 a=(carProj*vec4(X+N*.011+sun*.013,1.)).xyz*.5+.5;
+ float m=max(abs(a.x-.5),abs(a.y-.5));
+ if(m<.495){
+  float penumbra=1.+min(3.62,down*.306);
+  float fade=smoothstep(.437,.495,m)+smoothstep(reach*.88,reach,down);
+  sv=min(sv,mix(PCF(carShadow,a,carTexel*penumbra),1.,sat(fade)));
+ }
+ return sv;
 }
 `.replace('q+d.xyx','q+vec3(t,t*.36,0.)').replace('q-d.xyx','q-vec3(t,t*.36,0.)');
 GLSL.common=GLSL.env+GLSL.shadows+`
-uniform vec3 observer,focus;
+uniform vec3 observer;
 uniform mat4 vehicleInv,reflectVP;
-uniform vec4 wheelPos[4];
+uniform vec4 wheelPos[4],warmLights[6];
 uniform sampler2D albedo,nMap,randTex,mirror;
 uniform samplerCube reflection;
 uniform float tick,pass,planeY,head,braking,endLight,localProbe,mirrorOn,paintHue;
@@ -166,7 +232,7 @@ vec3 filmEnv(vec3 d,float rough){
  vec3 e=probe(d,rough*6.+.63);
  if(localProbe>.1&&pass<.5){
   vec3 p=textureLod(reflection,d,min(5.4,rough*6.)).rgb;
-  e=mix(e,p,.78);
+  e=mix(e,p,climate==1?.964:.78);
  }
  return e;
 }
@@ -215,6 +281,7 @@ vec3 fill(vec3 N,vec3 base,float metal,float ao){
 float footprint(){
  vec3 car=(vehicleInv*vec4(wp,1.)).xyz;
  float a=dot(car.xz*vec2(.858,.376),car.xz*vec2(.858,.376));
+ if(abs(car.x)>3.1||abs(car.z)>4.2)return 1.;
  float shade=.82*exp(-1.28*a*a)*(1.-smoothstep(0.,1.4,abs(car.y)));
  for(int i=0;i<4;i++){
   vec2 d=wp.xz-wheelPos[i].xz;
@@ -230,8 +297,19 @@ vec3 localLights(vec3 n,vec3 base){
  vec3 color=hi*head*vec3(.98,1.,.95)+stop*(.16+braking*1.3)*vec3(1.,.014,.006);
  vec3 h=wp-vec3(18.57,2.36,-436.55);
  float dis=dot(h,h);
- color+=vec3(1.,.418,.106)*endLight*12./(1.+dis);
- if(abs(wp.z+202.)<18.){
+ if(climate==1)color*=vec3(2.7,3.42,4.05);
+ if(climate==3){
+  color*=.33+lightingMode*1.61;
+  for(int j=0;j<6;j++){
+   vec3 light=warmLights[j].xyz-wp;
+   float r=dot(light,light);
+   float drop=1.-smoothstep(9.,72.,r);
+   float wrap=.216+.784*max(0.,dot(n,light)*inversesqrt(.001+r));
+   color+=vec3(1.,.381,.071)*(.34+lightingMode)*4.47*drop*wrap*warmLights[j].w/(.681+r);
+  }
+ }
+ if(climate==0)color+=vec3(1.,.418,.106)*endLight*12./(1.+dis);
+ if(climate==0&&abs(wp.z+202.)<18.){
   float bridgeZ=clamp(floor((wp.z+202.)/12.8+.5),-1.,1.);
   vec3 lantern=vec3(abs(wp.x+3.+bridgeZ*.653)-3.05,wp.y-(1.996-.4*abs(bridgeZ)),wp.z+202.-12.8*bridgeZ);
   float lamp=dot(lantern,lantern);
@@ -375,6 +453,55 @@ void main(){
    float vein=sin(tex.x*61.+tex.y*4.)*.039+.057*(texture(randTex,tex*.226).r-.48);
    c*=.946+.082*tex.y+vein;leaf=1.;rough=.48;emissive=srgb(c)*.11;
   }
+  if(matID==20){
+   vec3 q=texture(randTex,wp.xz*.487+wp.y*.18).rgb;
+   c*=.932+q.r*.111;N=unitv(N+vec3(q.g-.5,q.r-.5,q.b-.5)*.223);rough=.682;ao=.909;
+  }
+  if(matID==21){
+   vec4 tips=texture(mossN,tex);
+   if(maskEdges>.5){aacover*=smoothstep(.123,.692,tips.a);if(aacover<.014)discard;}
+   else if(tips.a<.298)discard;
+   c=mix(c,tips.rgb*.61,.656);c*=.768+.329*texture(randTex,wp.xz*.843+wp.y*.26).r;
+   leaf=.661;rough=.594;ao=.736;
+  }
+  if(matID==22){
+   float k=texture(randTex,wp.xz*.12).r;
+   c*=.773+.421*k;rough=.149;metal=.362;spec=.193;
+  }
+  if(matID==26){
+   vec2 granite=vec2(-wp.z*.176,wp.x*.094-wp.y*.196);
+   vec3 stone=texture(randTex,granite*.53).rgb;
+   float slope=smoothstep(.325,.686,abs(N.y)+.52*(stone.r-.46));
+   c=mix(surface.rgb*(.34+.329*stone.g),vec3(.894,.93,.977),slope);
+   N=unitv(N+(stone-.5)*.146);
+   ao=.772+stone.b*.21;rough=.895;
+  }
+  if(matID==24){
+   // Fissures under clear ice. Rough frost accumulates at the edge.
+   vec2 x=wp.xz;
+   vec3 k=texture(randTex,x*.017).rgb;
+   vec3 chip=texture(randTex,x*.235+k.rg*.133).rgb;
+   float edge=1.-smoothstep(16.,27.,wp.x);
+   float l=abs(k.g+chip.g*.048-.506);
+   float crack=(1.-smoothstep(.001,.01+fwidth(l)*.619,l))*.62;
+   float frost=sat(edge*.719+smoothstep(.51,.678,k.r+chip.g*.106)+crack);
+   c=mix(vec3(.173,.36,.48),vec3(.81,.923,.97),frost);
+   N=normalize(N+vec3(chip.r-.5,0.,chip.b-.5)*(.025+.087*frost));
+   rough=.116+.479*frost;metal=.212;
+   if(pass<.5){
+    vec3 reflection=planar(V,N,rough);
+    emissive=reflection*(1.-.84*frost)*(.115+.562*fres(dot(N,V)));
+   }
+  }
+  if(matID==23){
+   vec2 m=texture(randTex,vec2(tex.x*.306,tex.y*1.87)).rg;
+   c=mix(c,vec3(.113,.143,.159),.893*smoothstep(.192,.291,abs(m.g-.49)+.18*m.r-.116));
+   rough=.814;
+  }
+  if(matID==19){
+   N=unitv(N+vec3(.0,.19,.0));leaf=1.;ao=.812+.188*tex.y;rough=.46;spec=.025;
+   c*=.92+.078*tex.y+.071*sin(tex.x*16.);
+  }
   if(matID==4){
    c*=.81+.235*texture(randTex,wp.xz*.44).g;
    float lines=.041*sin(tex.x*497.+sin(tex.y*10.)*1.7);
@@ -402,6 +529,12 @@ void main(){
    c*=.91+line*.096+midrib*.27+.086*tex.y;rough=.53;leaf=.94;
   }
  }
+ if(climate==3&&kind==2){
+  float flake=texture(randTex,wp.xz*.33).r;
+  float cover=smoothstep(.137,.473,baseN.y+.417*(flake-.5));
+  c=mix(c*.737,vec3(.794,.846,.913)*(.863+.211*flake),cover);
+  N=unitv(mix(N,baseN,cover*.67));
+ }
  vec3 base=srgb(c*tint);
  float vis=visibility(wp,baseN);
  float occ=(pass<.5&&kind!=3)?footprint():1.;
@@ -413,14 +546,40 @@ void main(){
 }`;
 GLSL.auto=GLSL.common+`
 uniform sampler2D palette;
+uniform sampler2D cityIrradiance;
+uniform vec4 tramLights[2];
+uniform int carType;
 void main(){
  clipCheap();
  vec3 N=normalize(wn),V=normalize(observer-wp);
  int m=int(surface.y+.5);
- vec3 c=texelFetch(palette,ivec2(m,0),0).rgb;
+ vec4 swatch=texelFetch(palette,ivec2(m,0),0);
+ vec3 c=swatch.rgb;
+ int finishID=int(swatch.a*255.+.5);
+ if(carType!=0)m=99;
  float metal=.0,rough=.59,spec=.042,coat=.059,oc=surface.x,alpha=1.;
  vec3 emissive=vec3(0.);
- if(m==4||m==57){
+ if(carType!=0){
+  int k=finishID;
+  if(k==1){rough=.222;coat=.36;metal=.31;}
+  if(k==2){rough=.211;metal=.206;coat=.54;}
+  if(k==3){rough=.854;coat=.009;spec=.015;c*=.836;}
+  if(k==4||k==5||k==40||k==41){
+   float f=fres(dot(N,V));
+   oc=1.;rough=.094;metal=.28;coat=.84;spec=.066;
+   alpha=k==41?.31+f*.53:k==40?.46+f*.43:k==5?.834+f*.157:.598+f*.306;
+  }
+  if(k==6||k==7){metal=k==6?.948:.79;rough=k==6?.178:.294;coat=.327;}
+  if(k==8||k==9){
+   oc=1.;coat=.444;rough=.118;
+   vec3 local=(vehicleInv*vec4(wp,1.)).xyz;
+   if(k==8)emissive=c*vec3(3.4,3.67,3.94)*(.063+head);
+   if(k==9)emissive=vec3(1.,.009,.001)*(local.z>1.8?(local.y>.86?3.63:.73)+braking*5.3:.014);
+  }
+  if(k>=10&&k<=13){rough=.655;coat=.022;c*=.74;}
+  if(k==27||k==28){c=texture(albedo,tex).rgb;oc=1.;rough=.42;coat=.067;}
+  if(k==20||k==38||k==42||k==43){c=vec3(.029,.056,.08);emissive=c*.7;rough=.204;coat=.3;}
+ }else if(m==4||m==57){
   c=m==4?mix(vec3(.94,.93,.89),vec3(.49,.64,.61),paintHue):vec3(.86,.84,.777);
   rough=.258;coat=.274;metal=.168;
  }else if(m==7||m==14||m==35||m==37||m==40||m==42||m==81||m==85){
@@ -444,7 +603,14 @@ void main(){
   else if(m==48)emissive=vec3(1.,.009,.003)*(2.78+braking*4.4);
   else if(m==43)emissive=vec3(1.,.023,.009)*braking*6.2;
   else emissive=vec3(.18,.005,.002);
- }else if(m==51||m==53){rough=.932;coat=.006;spec=.018;c*=.867;}
+ }else if(m==51||m==53){
+  float r=length(surface.zw);
+  float edge=smoothstep(.241,.274,r)*(1.-smoothstep(.344,.374,r));
+  float bands=.5+.5*cos(1640.*r);
+  c*=.84+edge*(.074+.045*bands);
+  float rain=climate==1?1.:0.;
+  rough=.912-edge*.164-.408*rain;spec=.021+.026*rain;coat=.015+.223*rain;
+ }
  if(m==45){
   vec3 local=(vehicleInv*vec4(wp,1.)).xyz;
   float strip=1.-smoothstep(.011,.022,abs(local.y-1.111+.004*local.x*local.x));
@@ -455,6 +621,24 @@ void main(){
  if(m==10||m==21)emissive=vec3(.59,.83,1.)*head;
  if(m>=58&&m<=80)c*=.57;
  if(m==27||m==28||m==29||m==30||m==38)c*=.58;
+ float beads=0.;
+ if(climate==1&&pass<.5&&coat>.19){
+  vec3 obj=(vehicleInv*vec4(wp,1.)).xyz;
+  vec2 st=vec2(obj.x+obj.z*.732,obj.y*1.2-obj.z*.791+obj.x*.554);
+  vec2 u=st*29.;
+  vec2 cell=floor(u);
+  float h=hash(cell+.231);
+  vec2 local=fract(u)-.22-.563*vec2(h,hash(cell.yx+17.1));
+  float radius=.066+.094*h;
+  float shape=length(local*vec2(1.0,.82));
+  float cap=1.-smoothstep(radius*.21,radius+.089,shape);
+  vec3 tx=unitv(cross(N,unitv(vec3(.177,.791,.446))));
+  vec3 ty=cross(N,tx);
+  float fade=1.-smoothstep(9.,17.,length(observer-wp));
+  float k=cap*step(.31,hash(cell))*fade;
+  N=unitv(N+(tx*local.x+ty*local.y)*k*2.61);
+  beads=k*(.166+.764*sat(1.-shape/radius));
+ }
  vec3 base=srgb(c);
  vec3 R=reflect(-V,N);
  float nv=sat(dot(N,V));
@@ -469,18 +653,49 @@ void main(){
  if(m==14||m==35||m==42||m==7||m==37||m==40||m==81||m==85)K*=.81;
  color=mix(color,min(surf,vec3(6.))*oc,sat(K));
  color+=.077*coat*skyCol*pow(sat(R.y*.5+.5),4.);
- if(m==4){
+ if(m==4||(carType!=0&&finishID==1)){
   float height=wp.y-focus.y;
   color*=.896+.104*smoothstep(.1,.85,height);
   vec3 sheen=filmEnv(R,.132);
   color+=min(vec3(1.77),sheen)*(.061+.159*g)*oc;
  }
  if(m==57){
-  float r2=6.;
-  for(int j=0;j<4;j++)r2=min(r2,dot(wp-wheelPos[j].xyz,wp-wheelPos[j].xyz));
-  float r=sqrt(r2);
-  color*=.89+.132*smoothstep(.13,.212,r);
-  color+=vec3(.041,.048,.056)*surf*(.68+.32*sin(r*388.));
+  float r=length(surface.zw);
+  float brushing=.5+.5*sin(r*736.);
+  float lip=smoothstep(.217,.221,r)*(1.-smoothstep(.23,.236,r));
+  float seam=1.-smoothstep(.0003,.0025,abs(r-.216));
+  float centre=.094*(1.-smoothstep(.051,.057,r));
+  float degree=atan(surface.z,surface.w);
+  float polished=.5+.5*cos(degree*2.+2.*R.y);
+  color*=.827+.108*smoothstep(.089,.225,r)+polished*.044-centre-.21*seam;
+  color+=vec3(.09,.096,.11)*surf*(.37+.56*lip+.21*brushing);
+  color+=vec3(.038,.043,.049)*polished*lip;
+ }
+ if(climate==1){
+  vec3 glow=texture(cityIrradiance,(vec2(wp.x,-wp.z)+vec2(17.,64.))/vec2(34.,560.)).rgb;
+  glow=glow*glow*4.;
+  color+=glow*base*oc*(.218+.342*sat(N.y))*(1.-.63*metal);
+  color+=glow*(.018+.102*g)*coat;
+  if(pass<.5){
+   vec3 clear=textureLod(reflection,R,.77+rough*1.576).rgb;
+   color+=clear*(.077+.229*g)*coat*oc;
+  }
+  if(pass<.5){
+   for(int j=0;j<2;j++){
+    vec4 tram=tramLights[j];
+    vec3 light=vec3(tram.x+4.36*tram.z,.99,tram.y+4.36*tram.w)-wp;
+    float len=dot(light,light);
+    if(len<199.){
+     vec3 L=light*inversesqrt(.01+len);
+     float cone=smoothstep(.43,.92,-dot(tram.zw,L.xz));
+     float attenuation=cone*(1.-smoothstep(89.,199.,len))/(2.2+len);
+     float highlight=pow(sat(dot(R,L)),39.)*.78;
+     color+=vec3(1.,.733,.456)*attenuation*(base*(.22+sat(dot(N,L)))*3.34+coat*highlight*11.);
+    }
+   }
+  }
+  color+=beads*(.141+.399*glow);
+  emissive*=1.4;
  }
  frag=vec4(color+emissive,alpha);
 }`;
@@ -537,11 +752,37 @@ vec3 ray(vec2 p){return rays*vec3(p*2.-1.,1.);}
 `;
 GLSL.haze=GLSL.zinfo+GLSL.env+GLSL.shadows+`
 uniform int quality;
+
+// Analytic distance between the view ray and the rotating lighthouse beam.
+// A depth test against the real scene keeps shafts behind the tower and palms.
+uniform vec3 beacon;
+uniform float endLight;
+vec3 coastalLight(vec3 rayV,float depth){
+ vec3 origin=beacon-observer;
+ float angle=tick*.591+.37;
+ vec3 beam=unitv(vec3(cos(angle),-.018,sin(angle)));
+ float axis=dot(rayV,beam);
+ float eye=dot(origin,rayV);
+ float along=(eye-axis*dot(origin,beam))/max(.001,1.-axis*axis);
+ float shaft=dot(along*rayV-origin,beam);
+ vec3 delta=rayV*along-origin-beam*shaft;
+ float distance=abs(shaft),radius=.864+.076*distance;
+ float lit=exp(-dot(delta,delta)/(radius*radius));
+ float alpha=smoothstep(0.,2.,along)*(1.-smoothstep(21.,88.,distance))*smoothstep(-radius,radius,depth-along);
+ float mist=lit*alpha*(.027+.059*lightingMode+.086*endLight)*mix(1.,.41,step(shaft,0.));
+ vec3 nearAxis=origin-eye*rayV;
+ float flash=exp(-dot(nearAxis,nearAxis)*.136)*smoothstep(1.,4.,eye)*smoothstep(-2.2,.7,depth-eye);
+ flash*=.027+.036*endLight+pow(abs(axis),36.)*.46;
+ return vec3(1.,.697,.326)*(mist+flash)*smoothstep(335.,409.,-focus.z);
+}
+
 float lightVisible(vec3 p){
- vec3 q=(lm1*vec4(p,1.)).xyz*.5+.5;
- vec3 w=(lm2*vec4(p,1.)).xyz*.5+.5;
- if(max(abs(q.x-.5),abs(q.y-.5))<.495)return texture(shadow1,q);
- return texture(shadow2,w);
+ vec2 d=(lm1*vec4(p-focus,0.)).xy;
+ float v=dot(d,d);
+ if(v<.098)return texture(shadow1,(lm1*vec4(p,1.)).xyz*.5+.5);
+ float farLight=texture(shadow2,(lm2*vec4(p,1.)).xyz*.5+.5);
+ if(v>.342)return mix(farLight,1.,smoothstep(3.32,5.76,v));
+ return mix(texture(shadow1,(lm1*vec4(p,1.)).xyz*.5+.5),farLight,smoothstep(.098,.342,v));
 }
 void main(){
  // The scattering buffer is smaller than the depth attachment. Reconstruct
@@ -552,8 +793,8 @@ void main(){
  vec3 p=D*z;
  float L=length(p),via=min(L,64.);
  float fwd=pow(sat(dot(V,sun)),7.);
- int n=quality==2?26:quality==1?16:8;
- float dt=via/float(n),energy=0.,density=0.;
+ int n=climate==1?0:quality==2?26:quality==1?16:8;
+ float dt=via/float(max(n,1)),energy=0.,density=0.;
  vec3 a=V*dt;
  vec3 loc=observer+a*r;
  for(int i=0;i<26;i++){
@@ -566,6 +807,7 @@ void main(){
  }
  energy*=dt*.0074;
  vec3 scatter=energy*sunGlow*(.34+fwd*1.52);
+ if(climate==2&&focus.z< -334.)scatter+=coastalLight(V,L);
  float ao=0.;
  if(z<43.){
   vec2 x=vec2(invRes.x,0.),y=vec2(0.,invRes.y);
@@ -591,6 +833,8 @@ void main(){
 GLSL.pre=GLSL.zinfo+`
 uniform sampler2D sceneColor,veil;
 uniform vec3 sun,skyCol,sunGlow;
+uniform int climate;
+uniform float lightingMode;
 uniform float focusZ,aperture,tilt,exposure;
 void main(){
  float z=distanceAt(vUV);
@@ -601,6 +845,20 @@ void main(){
  vec3 color=texture(sceneColor,vUV).rgb;
  float extinction=exp(-.0032*max(0.,L-8.)-.000173*sq(max(L-10.,0.)));
  vec3 ambient=mix(skyCol*vec3(.475,.542,.589),sunGlow*.616,pow(sunView,3.));
+ if(climate==2){
+  extinction=exp(-.0027*max(0.,L-9.)-.000046*sq(max(L-19.,0.)));
+  ambient=mix(skyCol*vec3(.998,1.14,1.17),sunGlow*1.02,pow(sunView,4.));
+  if(z>range.y*.983)extinction=.97;
+ }
+ if(climate==3){
+  extinction=exp(-(.006+.006*lightingMode)*max(0.,L-6.)-.000136*sq(max(L-12.,0.)));
+  ambient=mix(skyCol*.884,sunGlow*.935,pow(sunView,3.));
+  if(z>range.y*.983)extinction=.866;
+ }
+ if(climate==1){
+  extinction=exp(-(.0068+lightingMode*.0039)*max(0.,L-5.)-.000058*sq(max(L-14.,0.)));
+  ambient=mix(vec3(.032,.064,.117),vec3(.061,.04,.088),V.y*.67+.54);
+ }
  color=color*air.a*extinction+ambient*(1.-extinction)+air.rgb;
  color+=sunGlow*pow(sunView,18.)*.054+sunGlow*.61*pow(sunView,256.);
  float delta=(z-focusZ)/max(z,1.3);
@@ -614,6 +872,7 @@ uniform sampler2D photo;
 uniform vec2 invRes,res;
 uniform int quality;
 uniform float tick,focusZ,grain,exposure;
+uniform int climate;
 in vec2 vUV;
 out vec4 frag;
 vec3 curve(vec3 x){
@@ -640,6 +899,10 @@ void main(){
  vec3 g=textureLod(photo,vUV,3.5).rgb;
  vec3 bloom=max(vec3(0.),g-.673)*.055;
  bloom+=max(vec3(0.),textureLod(photo,vUV,5.6).rgb-.43)*.097;
+ if(climate==1){
+  bloom+=max(vec3(0.),textureLod(photo,vUV,2.45).rgb-.605)*.158;
+  bloom+=max(vec3(0.),g-.289)*.088+textureLod(photo,vUV,5.9).rgb*.092;
+ }
  if(blur>.63){
   int count=quality==2?23:quality==1?14:8;
   vec2 point=vec2(.544,.839);
@@ -661,9 +924,13 @@ void main(){
  vec2 t=vUV*2.-1.;
  float vignette=1.-.283*smoothstep(.12,1.88,dot(t,t));
  color=(color+bloom)*vignette;
- color*=vec3(1.046,1.009,.93);
+ color*=climate==1?vec3(.987,1.012,1.055):climate==3?vec3(1.,1.007,1.022):vec3(1.046,1.009,.93);
  float L=lum(color);
- color=mix(vec3(L),color,1.013);
+ color=mix(vec3(L),color,climate==1?1.136:1.013);
+ if(climate==1){
+  color=max(vec3(.0),color*vec3(.875,.903,.954)-vec3(.0063,.006,.003));
+  color*=.843+.142*smoothstep(.061,.41,L);
+ }
  color=curve(color*.927);
  color=pow(color,vec3(.45455));
  color=mix(vec3(.052,.078,.063),color,.972);

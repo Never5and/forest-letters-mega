@@ -3,15 +3,24 @@ class Letter{
  constructor(){
   this.state='load';this.time=0;this.elapsed=0;this.lastAuto=false;
   this.launch=0;this.finishTime=0;this.glow=.062;this.light=0;this.exposure=1;this.head=true;
-  this.dof=1;this.music=.84;this.air=.68;this.muted=false;this.assisted=true;this.touch=matchMedia('(pointer:coarse)').matches;
-  this.quality=/iPhone|Android|iPad/i.test(navigator.userAgent)?0:2;this.dirty=true;this.remembered=false;this.perf=[];this.lastAdjust=0;
-  this.settings=['music','air','muted','dof','light','head','assisted','touch','quality'];
+  this.dof=1;this.music=.84;this.air=.68;this.muted=false;this.assisted=true;this.touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+  this.quality=/iPhone|Android|iPad/i.test(navigator.userAgent)?0:2;this.dirty=true;this.remembered=false;
+  this.target60=true;this.showFps=false;this.display=0;this.side=0;this.meter=new FrameMeter(this);
+  this.settings=['target60','showFps','display','music','air','muted','dof','light','head','assisted','touch','quality','route','model'];
+  this.route=this.model=0;
   if(!REVIEW)try{
    let data=JSON.parse(localStorage.getItem('forest-letters-1')||'{}');
    for(let k of this.settings)if(typeof data[k]===typeof this[k])this[k]=data[k];
    this.remembered=Number.isInteger(data.quality)
   }catch{}
+  const query=new URLSearchParams(location.search);
+  let preset=['smooth','balanced','fine','original'].indexOf(query.get('quality'));
+  if(preset>=0){this.quality=preset;this.remembered=true}
+  if(query.has('fps'))this.showFps=query.get('fps')==='1';
   this.quality=clamp(round(this.quality),0,3);
+  this.display=clamp(round(this.display),0,3);
+  this.model=parseChoice('car',FLEET,this.model);
+  this.route=parseChoice('route',ROUTES,this.route);
   this.lens=new Lens();this.noticeTimer=null;
   this.devices=new Devices(this);bindInterface(this)
  }
@@ -30,18 +39,31 @@ class Letter{
   this.gl=gl;
   let report=p=>{
    $('loadingLine').firstElementChild.style.width=(100*p)+'%';
-   $('loadingText').textContent=p<.39?'准备林间小路':p<.63?'点亮树林':p<.9?'准备 MEGA':'即将出发'
+   $('loadingText').textContent=p<.39?'准备'+ROUTES[this.route].name:p<.63?'铺设道路':p<.9?'准备 '+FLEET[this.model].name:'即将出发'
   };
   let files=JSON.parse($('files').textContent);$('files').remove();
-  this.audio=new ForestAudio(files,this);
+  if(location.protocol==='file:'&&files['tune.mp3']?.startsWith('./')){
+   this.fail('这是网页版。请用本地 HTTP 服务打开，或下载单文件离线版。');
+   $('retry').textContent='下载离线版';
+   $('retry').onclick=()=>{location.href='https://github.com/Never5and/forest-letters-mega/releases/latest/download/forest-letters-four-seasons.html'};
+   return
+  }
+  bindGarage(this,files);this.audio=new ForestAudio(files,this);
   let dbg=gl.getExtension('WEBGL_debug_renderer_info');
-  if(dbg&&!this.remembered&&/Intel|SwiftShader|llvmpipe|Mali|Adreno/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)))this.quality=this.touch?0:1;
-  if(dbg&&!this.remembered&&/NVIDIA GeForce RTX|Radeon RX [67]\d\d0/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)))this.quality=3;
+  const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'';
+  const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||/Mali|Adreno|PowerVR|Apple GPU/i.test(gpu);
+  if(!this.remembered){
+   if(mobile)this.quality=max(innerWidth,innerHeight)>=1152&&innerWidth>=innerHeight?2:1;
+   else if(/Intel|SwiftShader|llvmpipe/i.test(gpu))this.quality=1;
+   else if(/NVIDIA GeForce RTX|Radeon RX [67]\d\d0/i.test(gpu))this.quality=3
+  }
   selected('gfx',this.quality);
   const r=this.renderer=new Forest(canvas,gl,this.quality);
-  await r.prepare(files,report);
-  if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2)}
-  this.car=new Ride(r.wheels);
+  this.report=report;this.meter.setup(r,mobile);
+  if(!REVIEW)setTimeout(()=>this.audio.preflight(),52);
+  await r.prepare(files,report,this.route,this.model);
+  if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2);this.store()}
+  this.car=new Ride(r.wheels,r.spec);
   this.loaded=true;
   this.home();
   this.draw(.016,true);report(.98);
@@ -56,6 +78,23 @@ class Letter{
   report(1);
   if(!REVIEW){this.clock=performance.now();requestAnimationFrame(t=>this.run(t))}
  }
+ async selectRide(route,id){
+  if(this.switching||!this.loaded||!ROUTES[route]||!FLEET[id])return;
+  if(this.route===route&&this.model===id)return;
+  this.switching=true;this.loaded=false;
+  this.route=route;this.model=id;updateGarage(this);this.page('load');this.report(.02);this.audio.select();
+  try{
+   const r=this.renderer;
+   await r.rebuild(route,id,this.report);
+   this.car=new Ride(r.wheels,r.spec);
+   if(REVIEW&&window.game)window.game.car=this.car;
+   if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2)}
+   this.loaded=true;this.home();this.draw(0,true);this.store();this.clock=performance.now()
+  }catch(e){
+   console.error(e);this.fail('场景载入未完成，请检查网络后重试。')
+   if(REVIEW)throw e
+  }finally{this.switching=false}
+ }
  fail(message){
   document.body.dataset.page='load';this.state='load';
   $('loadingLine').hidden=true;$('loadingText').textContent=message;
@@ -66,17 +105,18 @@ class Letter{
   clearTimeout(this.noticeTimer);this.noticeTimer=setTimeout(()=>$('notice').classList.remove('on'),duration)
  }
  page(state){
-  this.state=state;document.body.dataset.page=state;document.body.classList.remove('clean');$('notice').classList.remove('on');
+  this.state=state;this.meter.reset();if(state==='pause'||state==='done')this.meter.readTrip();document.body.dataset.page=state;document.body.classList.remove('clean');$('notice').classList.remove('on');
   this.devices.cancel();this.dirty=true;this.audio?.update(true)
  }
  home(){
-  this.page('home');this.car.jump(0);this.time=0;this.elapsed=0;this.finishTime=0;this.glow=.062;
-  this.lens.set(0);this.lens.reset();this.cruise=false;this.readout()
+  updateGarage(this);this.page('home');this.car.jump(0);this.renderer.traces?.reset();this.time=0;this.elapsed=0;this.finishTime=0;this.glow=.062;
+  this.lens.set(0);this.lens.reset();this.cruise=false;this.readout();
+  if(this.renderer.modelWarning){this.notify('原模未能载入，暂用精细画质。可在设置里重试。',4100);this.renderer.modelWarning=false}
  }
  start(auto=false){
-  this.cruise=auto;this.lastAuto=auto;this.page('drive');
+  this.meter.newTrip();$('liveFps').textContent='';this.cruise=auto;this.lastAuto=auto;this.page('drive');
   this.elapsed=this.time=this.launch=this.finishTime=0;
-  this.glow=.062;this.lens.set(auto?4:0);this.lens.reset();this.car.jump(0);this.audio.init();this.readout();this.clock=performance.now();
+  this.glow=.062;this.lens.set(auto?4:0);this.lens.reset();this.car.jump(0);this.renderer.traces?.reset();this.renderer.traces?.step(this.car);this.audio.init();this.readout();this.clock=performance.now();
   if(auto)this.notify(this.touch?'巡游中　触碰踏板可接管':'巡游中　按方向键可接管',3200)
  }
  escape(){
@@ -90,7 +130,7 @@ class Letter{
   if(this.state!=='drive')return;
   this.page('pause');
   $('pauseTitle').textContent=region(this.car.s);
-  $('pauseDesc').textContent='离溪畔小屋还有 '+round(remaining(this.car.s))+' 米';
+  $('pauseDesc').textContent='离'+current().to+'还有 '+round(remaining(this.car.s))+' 米';
   $('swap').textContent=this.cruise?'手动驾驶':'自动巡游'
  }
  preferences(){
@@ -112,10 +152,10 @@ class Letter{
  }
  touchDrive(){if(this.state==='drive'&&this.cruise)this.switchCruise(false)}
  nextLens(){
-  this.lens.set((this.lens.preset+1)%(this.cruise?5:4));this.notify(['移轴跟拍','林间俯瞰','贴地跟随','前侧跟拍','巡游运镜'][this.lens.preset],1450)
+  this.lens.set((this.lens.preset+1)%(this.cruise?5:4));this.notify(['移轴跟拍','高空俯瞰','贴地跟随','前侧跟拍','巡游运镜'][this.lens.preset],1450)
  }
  recenter(){
-  let s=this.car.s;this.car.jump(s);this.lens.reset();this.notify('已回到路中央',1300)
+  let s=this.car.s;this.car.jump(s);if(this.renderer.traces)this.renderer.traces.last=[];this.lens.reset();this.notify('已回到路中央',1300)
  }
  togglePhoto(){
   if(this.state==='drive'){
@@ -138,9 +178,9 @@ class Letter{
   if(!this.loaded||this.capturing)return;
   let r=this.renderer;this.capturing=true;
   try{
-   let scale=min(2.5,3200/max(innerWidth,innerHeight));
+   let scale=min(2.5,(this.meter.mobile?2880:3840)/max(innerWidth,innerHeight),sqrt((this.meter.mobile?3570000:7600000)/(innerWidth*innerHeight)));
    if(r.quality===0)scale=min(scale,1.26);
-   r.fit(round(innerWidth*scale),round(innerHeight*scale));this.draw(0,true);
+   r.nativeCapture=true;r.fit(round(innerWidth*scale),round(innerHeight*scale));this.draw(0,true);
    r.canvas.toBlob(blob=>{
     this.capturing=false;
     if(!blob){this.notify('未生成照片');return}
@@ -148,22 +188,25 @@ class Letter{
     a.href=url;a.download='林间来信-'+region(this.car.s)+'-'+Date.now()+'.jpg';a.click();
     this.notify('照片已生成');setTimeout(()=>URL.revokeObjectURL(url),8000)
    },'image/jpeg',.975)
-  }finally{r.fit();this.dirty=true}
+   }finally{
+   r.nativeCapture=false;r.fit();this.draw(0,true)
+  }
  }
  detail(q){
   this.quality=q;this.remembered=true;const r=this.renderer;
   r.quality=min(q,2);r.original=q===3;
-  if(r.original&&!r.fullCar){
+  if(r.original&&!r.fullCar&&!r.id){
    r.fineCar().then(()=>{this.dirty=true}).catch(()=>{
-    if(!r.original)return;
+    if(!r.original||r.id!==0)return;
     r.original=false;this.quality=2;selected('gfx',2);this.notify('当前设备已切换至精细画质');this.store();this.dirty=true
    })
   }
-  r.newLight();r.width=0;r.scaleFactor=1;r.fit();this.dirty=true
+  this.meter.restart();r.newLight();r.width=0;r.fit();this.dirty=true
  }
  readout(){
   if(!this.car)return;
   document.body.classList.toggle('touch',this.touch);
+  if($('liveFps').hidden===this.showFps)$('liveFps').hidden=!this.showFps;
   const c=this.car,s=c.s,v=round(abs(c.v)*3.6);
   let pc=(100*progressAt(s)/METRES[END]).toFixed(2)+'%';
   const put=(id,t)=>{if($(id).textContent!==String(t))$(id).textContent=t};
@@ -195,33 +238,30 @@ class Letter{
    this.car.brake=damp(this.car.brake,.05,1.28,dt);
    if(this.finishTime>=5.23&&this.state!=='done'){
     this.page('done');const t=floor(this.elapsed);
-    $('receipt').innerHTML='<span>458 m</span><span>'+String(floor(t/60)).padStart(2,'0')+'′ '+String(t%60).padStart(2,'0')+'″</span>'
+    $('receipt').innerHTML='<span>'+round(METRES[END])+' m</span><span>'+String(floor(t/60)).padStart(2,'0')+'′ '+String(t%60).padStart(2,'0')+'″</span>'
    }
   }
  }
  draw(dt,force=false){
-  let r=this.renderer,cam=this.lens.view(this,dt,r.width/r.height);
+  let r=this.renderer;
+  if(this.meter.resizePending&&!r.nativeCapture){this.meter.resizePending=false;r.fit()}
+  let cam=this.lens.view(this,dt,r.width/r.height);
   r.render(cam,this.car,this.time,this,force);this.dirty=false
  }
  run(t){
   if(this.lost)return;
-  let elapsed=max(0,(t-this.clock)*.001);this.clock=t;
+  // A frame queued before the input event can carry an older timestamp.
+  // Do not run simulation time backwards on launch or after resuming.
+  if(t<this.clock){requestAnimationFrame(next=>this.run(next));return}
+  let elapsed=(t-this.clock)*.001;this.clock=t;
   let dt=min(.095,elapsed),input=this.devices.sample();
-  if(!document.hidden){
+  if(t<this.clock){requestAnimationFrame(next=>this.run(next));return}
+  if(!document.hidden&&this.loaded){
    this.tick(dt,input);
-   if(this.dirty||['drive','arrive','home','done'].includes(this.state))this.draw(dt,this.dirty);
-   this.audio.update();
-   // A slow integrated GPU can shed resolution without suppressing foliage or changing the car mesh.
-   if(!this.remembered&&this.state==='drive'&&t-this.lastAdjust>1900&&elapsed<.25){
-    this.perf.push(elapsed);
-    if(this.perf.length===65){
-     let frame=this.perf.sort((a,b)=>a-b)[32];this.perf.length=0;
-     let r=this.renderer;
-     if(frame>.041&&(r.scaleFactor||1)>.72){
-      r.scaleFactor=(r.scaleFactor||1)*.846;r.fit();this.lastAdjust=t
-     }
-    }
+   if(this.dirty||['drive','arrive','home','done'].includes(this.state)){
+    this.meter.begin();this.draw(dt,this.dirty);this.meter.record(t,elapsed)
    }
+   this.audio.update()
   }
   requestAnimationFrame(next=>this.run(next))
  }

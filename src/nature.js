@@ -1,21 +1,24 @@
 // Surface and route use the same metre coordinate for the suspension and the generated mesh.
 const END=432,BR=202,SPAN=12.8,CHUNK=12,HILL=-2.4;
 function centre(s){
+ if(MAP)return corridor(s);
  let p=8.9*sin(s*.034-.45)+4.9*cos(s*.064+.12)-2.4*sin(.107*s+.35)+7.8*sin(.018*s+.2);
  const bridge=smooth(41,14,abs(s-BR)),home=smooth(398,428,s);
  p=mix(p,-3+(s-BR)*.051,bridge);
  return mix(p,14+.066*(s-END),home)
 }
 function rise(s){
+ if(MAP)return altitude(s);
  let y=.94*sin(s*.043-.3)+2.35*sin(s*.021+1.28)+.31*sin(s*.117-.45)+.14*cos(s*.22+.2);
  y=mix(y,0,smooth(37,13,abs(s-BR)));
  return mix(y,0.48,smooth(397,426,s))
 }
 function roadAngle(s){return -atan((centre(s+.15)-centre(s-.15))/.3)}
-function width(s){return mix(3.84+.32*cos(.132*s)+.29*sin(.247*s+1)+.42*cos(.046*s),3.28,smooth(21,12,abs(s-BR)))+.71*smooth(410,429,s)}
+function width(s){if(MAP)return MAP===NIGHT?5.94:MAP===COAST?5.81+.32*sin(s*.065):4.41+.43*sin(s*.152)+.21*cos(s*.069);return mix(3.84+.32*cos(.132*s)+.29*sin(.247*s+1)+.42*cos(.046*s),3.28,smooth(21,12,abs(s-BR)))+.71*smooth(410,429,s)}
 function spanY(s){return .4*max(0,1-((s-BR)/SPAN)**2)}
 const STREAM=-1.83;
 function ground(s,d){
+ if(MAP)return roadProfile(s,d);
  let a=abs(d),w=width(s),bank=smooth(w-.97,w+3.92,a),x=centre(s)+d,b=abs(s-BR);
  let y=rise(s);
  let track=max(0,1-abs(a-1.08)*1.46);
@@ -36,16 +39,18 @@ function ground(s,d){
 }
 function roadH(x,s){
  let d=x-centre(s);
- if(abs(s-BR)<SPAN&&abs(d)<3.7)return spanY(s)+.005*sin((s-BR)*TAU/.4);
+ if(!MAP&&abs(s-BR)<SPAN&&abs(d)<3.7)return spanY(s)+.005*sin((s-BR)*TAU/.4);
  return ground(s,d)
 }
 function wet(s,d){
+ if(MAP)return MAP===NIGHT?.74+.18*noise(d,s*.57):MAP===COAST?smooth(.25,-.012,ground(s,d)):0;
  let a=abs(d),w=width(s);
  let patch=.48*noise(s*.22,d*.43)+.27*noise(d*.94,s*.54)+.14*noise(s*1.8,d*2.11)+.1*noise(s*4,d*6);
  let p=.28*(1-min(1,abs(a-.97)))+.144+.167*cos(.22*s+.4)+.078*sin(.63*s-.27)+.32*exp(-sqnum((s-6.91)/2.75))+.32*exp(-sqnum((s+4.6)/2.81));
  return clamp((patch+p+.145)*1.07)*smooth(w,w-1,a)*smooth(SPAN,SPAN+2,abs(s-BR))
 }
 function makeGround(s0,isFar=false){
+ if(MAP)return routeGround(s0,isFar);
  const steps=isFar?9:66,crossway=[];
  for(let tier of [[0,5,isFar?8:31],[5,10,isFar?4:14],[10,21,isFar?4:10],[21,55,isFar?4:8],[55,104,3]]){
   for(let j=0;j<tier[2];j++)crossway.push(mix(tier[0],tier[1],j/tier[2]));
@@ -74,7 +79,7 @@ function makeGround(s0,isFar=false){
    let N=unit([nx,2*e,nz]);r.a[k+3]=N[0];r.a[k+4]=N[1];r.a[k+5]=N[2]
   }
  }
- return r.pack()
+ return groundPatches(r,w-1,steps)
 }
 // All instanced tree prototypes have a visible twisting buttress base, divergent roots and branches.
 function tube(mesh,path,radii,segments,col=[1,1,1],kind=0,scale=1,noisy=0,uvScale=1){
