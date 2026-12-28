@@ -68,7 +68,7 @@ Forest.prototype.planShade=function(small,center,target){
   }
   if(n)jobs.push({mesh:geo,n,kind:o.kind,atlas:o.atlas,count:n*geo.count/3,data:buf.slice(0,n*12)})
  }
- return {target,small,center,matrix,jobs,k:0,off:0}
+ return {target,small,center,matrix,planes,jobs,k:0,off:0}
 };
 Forest.prototype.castSlice=function(job,budget=Infinity){
  const g=this.g,{matrix,target,small,jobs}=job;
@@ -85,7 +85,7 @@ Forest.prototype.castSlice=function(job,budget=Infinity){
   const a=jobs[job.k];
   if(a.land){
    if(batch!==-2){this.P.castLand.use();batch=-2}
-   this.solid(a.mesh);cost+=a.count;job.k++;continue
+   const n0=this.tris;this.visibleGround(a.mesh,job.planes);cost+=this.tris-n0;job.k++;continue
   }
   if(batch!==a.kind){
    cast.use().set('kind',a.kind);batch=a.kind
@@ -233,7 +233,7 @@ Forest.prototype.lookAhead=function(index){
 // between refreshes. Liquid surfaces reproject it in the current eye space.
 // Refresh immediately on a cut, a fast orbit, or a changed plane height.
 Forest.prototype.planarDue=function(cam,level,force,planeY){
- if(!level)return false;
+ if(!level&&MAP!==NIGHT)return false;
  if(MAP===WINTER){
   // Glacial ice is the only planar reflector here. Do not rasterize a
   // mirror in a forest with no possible view of the lake.
@@ -241,7 +241,7 @@ Forest.prototype.planarDue=function(cam,level,force,planeY){
  }
  const last=this.reflectPose;
  let span=level===1?3:this.eco?3:2;
- if(MAP===NIGHT)span=this.eco?2:1;
+ if(MAP===NIGHT)span=this.eco&&this.scaleFactor<.78?2:1;
  if(force||!last||this.frame-last.frame>=span||len(sub(last.p,cam.p))>.36||
      dot(last.d,cam.dir)<.99972||abs(last.planeY-planeY)>.065){
   this.reflectPose={frame:this.frame,p:cam.p,d:cam.dir,planeY};return true

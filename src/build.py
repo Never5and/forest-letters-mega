@@ -41,7 +41,7 @@ def main():
     args = parser.parse_args()
     if args.web and SOURCE.name != 'src':
         parser.error('--web expects the repository layout with a src/ directory')
-    target = SOURCE.parent / 'index.html' if args.web else SOURCE / '林间来信.html'
+    target = SOURCE.parent / 'index.html' if args.web else SOURCE / '你的理想来信，请查收.html'
     data = bundle(args.web)
     if args.check:
         if not target.is_file() or target.read_bytes() != data:

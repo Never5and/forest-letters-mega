@@ -4,7 +4,7 @@
 
 | 操作 | 命令 |
 | --- | --- |
-| 生成离线版 `src/林间来信.html` | `python src/build.py` |
+| 生成离线版 `src/你的理想来信，请查收.html` | `python src/build.py` |
 | 更新仓库根目录的在线版 `index.html` | `python src/build.py --web` |
 | 验证在线版是否与当前源码一致 | `python src/build.py --web --check` |
 | 本地预览在线版 | `python -m http.server 8000 --bind 127.0.0.1` |
@@ -17,13 +17,14 @@
 | --- | --- |
 | `index.html`、`style.css`、`ui.js`、`garage.js` | 控件、车型和地图、键盘、触屏、标准手柄与连屏布局 |
 | `main.js`、`drive.js`、`audio.js` | 状态机、车辆运动、轮胎、运镜、拍照、签收和分轨声音 |
-| `loader.js`、`math.js`、`cars.js` | 按路线加载、二进制网格、量化属性和车辆部件 |
+| `letters.js`、`mail.js`、`mail.css` | 信件正文、朗读时间、随机抽取、邮戳、信匣与本地存档 |
+| `loader.js`、`math.js`、`cars.js` | 按路线加载、二进制网格、车身曲面细分与轮胎花纹 |
 | `nature.js`、`maps.js`、`scene.js` | 路线、地形、森林、桥和木屋 |
 | `world.js`、`geometry.js`、`coast.js`、`winter.js` | 地图生命周期、环境构件、海岸和雪岭 |
-| `city.js`、`rail.js`、`weather.js` | 城市、霓虹、湿路、电车、雨雪 |
+| `city.js`、`rail.js`、`studio.js`、`weather.js` | 城市建筑与店铺内景、霓虹、湿路、电车、雨雪 |
 | `surface.js`、`materials.js` | 四轮扫掠、压痕图集、胎纹和地表形变 |
-| `renderer.js`、`shaders.js`、`lighting.js` | 相机、材质、光照、反射、后处理和移轴 |
-| `optimize.js`、`shade.js`、`hud.js` | 几何剔除、静态阴影、地形预载、时域抗锯齿和帧时统计 |
+| `renderer.js`、`shaders.js`、`lighting.js`、`env.js` | 相机、材质、光照、逐帧街景反射、后处理和移轴 |
+| `optimize.js`、`shade.js`、`hud.js` | 几何剔除、静态阴影、地形预载、时域抗锯齿、照片超采样和帧时统计 |
 
 ## 运行资源
 

@@ -7,6 +7,7 @@ function streetStall(type){
  const B=(x,y,z,w,h,d,c,k=44)=>box(m,[x,y,z],[w,h,d],c,k);
  const canopy=[jadePaint,rust,[.142,.326,.635]][type];
  const fruit=type===0,flower=type===1;
+ const florals=rnd(28378);
  const pitch=fruit?.31:flower?.236:.03;
  // Folded canvas canopy with scalloped edge, ribs, fluorescent lamp and posts.
  const cloth=(u,v)=>{
@@ -60,8 +61,7 @@ function streetStall(type){
     }else{
      let q=mad(p,up,R(.19,.416));
      mast(m,p,q,.056,[.131,.323,.109],33,5,.016);
-     ellipsoid(m,q,[.089,.097,.088],mul(color,R(.871,1.073)),56,I,7,4);
-     ellipsoid(m,mad(q,up,.062),[.051,.063,.05],mul(paper,.813),56,I,6,3)
+     marketRose(m,q,florals(.077,.115),mul(color,R(.848,1.079)),florals)
     }
    }
    box(m,[x0+.196,1.214,.44],[.228,.152,.011],paper,33);

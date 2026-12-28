@@ -2,14 +2,15 @@
 // Bark, needles, covered upper surfaces and the white birch bark are distinct
 // materials. No flat whole-tree sprites are used on the driving route.
 const frost=[.84,.889,.97],evergreen=[.094,.227,.162],cedarBark=[.372,.262,.158];
-function fir(id){
+function fir(id,detail){
+ const detailR=rnd(762551+id*1197);
  const m=new MeshData(),R=rnd(71963+id*153),H=R(10.5,14.91),heavy=id%3!==0;
  const lean=R(-.65,.55),trunk=[],rad=[];
  for(let i=0;i<16;i++){
   let k=i/15;trunk.push([lean*k*k,H*k-.38,.09*sin(k*7)]);
   rad.push(.27*(1-k)+.019+.13*exp(-i*1.9))
  }
- tube(m,trunk,rad,11,cedarBark,6,1,.81,1.8);
+ tube(m,trunk,rad,16,cedarBark,6,1,.81,1.8);
  const tiers=heavy?12:14;
  for(let j=0;j<tiers;j++){
   let t=j/(tiers-1),h=1.06+(H-1.29)*t;
@@ -23,10 +24,11 @@ function fir(id){
    let crown=.12+.518*(1.-t),base=[lean*(h/H)**2,h+R(-.23,.252),sin(7*t)*.09];
    let sag=R(.21,.589)+.46*(1-t),tip=R(.154,.419);
    const point=u=>mad(mad(base,D,u*length),up,tip*u*u*u-sag*(u*.6+.44*sin(PI*u*.74))+.198*t*u);
-   let shade=mul(evergreen,R(.56,1.369));
-   if(j<5&&b%2===0){
-    tube(m,[point(.05),point(.43),point(.821)],[.061,.043,.014],5,cedarBark,6);
-   }
+   let shade=mul(evergreen,R(.611,1.243));
+   if(j<7){
+    let k=1.-.56*t;
+    tube(m,[point(-.014),point(.258),point(.554),point(.762),point(.961)],[.068*k,.056*k,.041*k,.029*k,.011*k],7,cedarBark,6);
+   }else mast(m,point(0),point(.61),.034,cedarBark,6,5,.008)
    for(let q=0;q<6;q++){
     let s=.12+.141*q,p=point(s),w=crown*(1-.56*s);
     for(let side of [-1,1]){
@@ -45,21 +47,7 @@ function fir(id){
    let weight=R(.63,1.29),w0=crown*weight;
    // Asymmetric snow pillow over the needles, tapered toward the branch tip.
    const inner=R(.061,.242),reachB=R(.856,1.07);
-   for(let k=0;k<=6;k++){
-    let v=k/6,p=point(mix(inner,reachB,v));
-    let w=(.123+.944*pow(max(0,sin(PI*v)),.526))*w0*R(.823,1.133);
-    let high=(.018+.62*w)*R(.88,1.14),thick=.134+w*.19;
-    let fold=R(-.093,.093);
-    for(let l=0;l<=4;l++){
-     let u=l*.5-1,e=1.-u*u,offset=(abs(u)>.911?R(.812,1.029):1.);
-     let rim=cap?pow(abs(u),3.)*thick*.86:0;
-     let pt=mad(mad(p,B,u*w*offset),up,high*e-.175*w+fold*u+.044-rim);
-     let n=unit(mad(mad(mul(up,.3+e),B,u),D,.21+.34*v-.238*t));
-     let col=cap?mul(frost,R(.945,1.047)):mul(shade,R(.931,1.19));
-     let ix=m.v(pt,n,u*.49+.5,v,col,cap?20:21);
-     if(l&&k)m.quad(ix-6,ix-5,ix,ix-1)
-    }
-   }
+   snowyBough(m,detail,point,D,B,inner,reachB,w0,t,shade,cap,detailR);
   }
  }
  ellipsoid(m,[lean,H-.162,0],[.193,.466,.207],frost,20,I,8,5);
@@ -84,7 +72,13 @@ function birch(id){
    for(let k=0;k<6;k++){
     let pos=vlerp(mid,tip,k/6),end=mad(mad(mad(pos,up,R(.16,.952)),d,R(.219,1.156)),s,R(.16,.867)*(k%2?1:-1));
     tube(m,[pos,end],[.015,.002],4,ink,6);
-    if(k%2===0)mast(m,vlerp(pos,end,.23),mad(end,s,-.33),.009,ink,6,3,.002)
+    if(k%2===0)mast(m,vlerp(pos,end,.23),mad(end,s,-.33),.009,ink,6,3,.002);
+    if(k%3!==0)for(let l=0;l<4;l++){
+     let v=.31+.154*l,dir=l%2?1:-1,st=vlerp(pos,end,v);
+     let pt=mad(mad(mad(st,d,.19+.13*sin(6.3*v+j)),s,dir*(.178+.119*cos(k*.787))),up,.15*sin(b+v*8)+.204);
+     mast(m,st,pt,.008,ink,6,4,.0016);
+     mast(m,vlerp(st,pt,.664),mad(mad(pt,d,-.125),up,.076),.004,cedarBark,6,3,.0013)
+    }
    }
   }
  }
@@ -109,9 +103,135 @@ function berries(id){
  return m.pack()
 }
 
+// The cross section rolls down at the eave. Each half is joined to the
+// ridge with a little extra cover so no triangles float above the rafters.
+function driftRoof(m,M,side,seed,R){
+ const at=(x,z)=>{
+  let a=.024*sin(x*4.55+z*1.92+seed)+.038*noise(x*1.37+seed,z*.75)+.008*noise(x*6,z*7);
+  const lip=smooth(2.72,3.63,x);
+  return .41+a+.108*lip+.056*lip*sin(z*4.6+seed)+.048*noise(x*.79,z*.461)
+ };
+ const top=(u,v)=>{
+  const x=mix(-3.677,3.579,u),z=9.538*(v-.5);
+  let p=[x,at(x,z),z];
+  const roll=(axis,t,y)=>{
+   let a=t*(PI*.5+.361),w=.18+.026*sin(y*6.+seed);
+   p[axis]+=sign(p[axis])*w*sin(a);p[1]+=(cos(a)-1)*w*1.29
+  };
+  if(u>.94)roll(0,(u-.94)/.06,z);
+  if(abs(v-.5)>.465)roll(2,(abs(v-.5)-.465)/.035,x);
+  p[0]*=side;
+  return p
+ };
+ box(m,[0,.188,0],[7.23,.194,9.593],frost,20,M);
+ m.grid(48,66,(u,v)=>{
+  const pt=top(u,v),du=sub(top(u+.005,v),top(u-.005,v)),dv=sub(top(u,v+.005),top(u,v-.005));
+  const n=mul(unit(cross(dv,du)),side);
+  m.v(vec(M,pt),vec(M,n,0),u,v,mul(frost,.961+.044*n[1]+.03*noise(pt[0],pt[2])),20)
+ },side>0);
+ for(const z of [-4.773,4.773]){
+  box(m,[0,-.045,z],[7.27,.317,.148],cedarBark,6,M);
+  box(m,[0,-.159,z+sign(z)*.089],[7.297,.082,.064],[.613,.383,.233],6,M);
+  for(let j=0;j<24;j++){
+   let x=side*(j*.302-3.517),offset=R(.125,.271);
+   ellipsoid(m,[x,.186,z+.041*sign(z)],[R(.193,.294),offset,R(.11,.207)],mul(frost,R(.933,.993)),20,M,11,6);
+   let p=vec(M,[x,-.022,z+sign(z)*.082]);
+   mast(m,p,mad(p,vec(M,axisZ,0),sign(z)*.06),.024,iron,7,7);
+   if(z>0&&x*side>.93&&R()<.71){
+    let a=vec(M,[x,.088,z+.109]),h=R(.156,.452);
+    tube(m,[a,mad(a,up,-.41*h),mad(a,up,-h)],[.036,.023,.002],9,[.643,.81,.91],22)
+   }
+  }
+ }
+}
+// An alcove behind each sash with warm panes, pleated curtains, mullion
+// shadows, a sill, and small objects standing in the light.
+function windowNiche(m,M,w,h,R,upstairs){
+ const pane=mul(R()<.67?[1,.723,.415]:[.945,.618,.319],R(.606,1.132));
+ const brass=[.556,.347,.119],pine=[.056,.133,.102],cream=[.927,.793,.499];
+ m.grid(4,4,(u,v)=>{
+  const p=[w*(u-.5),h*(v-.5),.106];
+  m.v(vec(M,p),vec(M,axisZ,0),u,v,pane,33)
+ });
+ for(let side of [-1,1]){
+  box(m,[side*w*.485,0,.151],[.041,h,.15],[.28,.119,.053],6,M);
+  box(m,[0,side*h*.476,.143],[w,.029,.147],[.29,.134,.077],6,M);
+  let f=R(.119,.257),y=R(.208,.458);
+  m.grid(26,10,(s,v)=>{
+   const wave=s*TAU*4.33+.61*v,W=f-.064*sin(PI*v)-.067*exp(-(((v-y)*5.8)**2))+.037*v;
+   let p=[side*w*(.484-W*s),h*(v-.5)*.957+.017*cos(wave),.135+.019*sin(wave)];
+   let n=unit([-side*.78*cos(wave),.06*sin(v*PI),1.]);
+   m.v(vec(M,p),vec(M,n,0),s,v,mul(cream,.56+.181*sin(wave)),34)
+  });
+  box(m,[side*w*(.477-.35*f),h*(y-.5),.156],[w*f*.64,.032,.021],brass,7,M)
+ }
+ if(!upstairs&&R()<.74){
+  const x=R(-.22,.24),y=-h*.477;
+  const A=(u,v,z=.164)=>vec(M,[x+u,y+v,z]);
+  mast(m,A(0,0),A(0,.164),.089,[.347,.117,.064],6,14,.14);
+  mast(m,A(0,.132),A(0,.172),.149,brass,7,14);
+  for(let j=0;j<15;j++){
+   let a=j*2.4,k=R(.12,.251),tip=A(k*cos(a),.176+R(.091,.391));
+   mast(m,A(0,.14),tip,.017,pine,5,5,.006);
+   ellipsoid(m,[x+k*cos(a),tip[1]-M[13],.165],[.039,.064,.036],pine,12,M,7,4)
+  }
+ }
+}
+function homeDetails(m,R){
+ const red=[.491,.09,.063],copper=[.63,.377,.141],shadow=[.183,.083,.027];
+ // Snowmelt at either side of the front steps, handrails and small boots.
+ for(let i=0;i<5;i++)for(let s of [-1,1]){
+  const v=R(.116,.368);
+  ellipsoid(m,[s*(1.01-v*.48),.64-i*.172,5.612+i*.321],[v,.046,.201],frost,20,I,14,6);
+  if(i%2===0)mast(m,[s*.944,.5-i*.172,5.612+i*.321],[s*.944,1.405-i*.172,5.612+i*.321],.047,cedarBark,6,10)
+ }
+ for(let s of [-1,1]){
+  let a=[.944*s,1.422,5.469],b=[.944*s,.624,6.991];
+  mast(m,a,b,.068,wood,6,12);
+  mast(m,mad(a,up,.073),mad(b,up,.073),.047,frost,20,12);
+  for(let q=0;q<2;q++){
+   let x=s*(.803+.153*q);
+   mast(m,[x,.675,4.32],[x,.973,4.32],.063,q?ink:red,0,12,.074);
+   ellipsoid(m,[x,.719,4.413],[.072,.067,.138],q?ink:red,0)
+  }
+  for(let j=0;j<4;j++){
+   let p=[s*2.923,3.29-j*.271,4.439+j*.032];
+   if(j<3)box(m,p,[.276,.207,.848-j*.146],cedarBark,6)
+  }
+ }
+ // Copper lintel, door surround, recessed door panels.
+ for(let s of [-1,1]){
+  box(m,[s*.713,1.747,4.052],[.134,2.398,.113],wood,6);
+  box(m,[s*.253,1.204,4.046],[.451,.828,.074],shadow,6);
+  box(m,[s*.253,1.204,4.092],[.402,.768,.051],red,6)
+ }
+ box(m,[0,2.931,4.074],[1.723,.144,.219],copper,7);
+ box(m,[0,.685,4.394],[1.28,.049,.628],[.204,.108,.059],6);
+ // Stacked firewood with bark, cut ends and heartwood.
+ for(let j=0;j<5;j++)for(let q=0;q<8-j;q++){
+  let x=-2.14+(q-(7-j)*.5)*.209,y=.748+j*.167,z=R(4.49,4.608),r=R(.086,.102);
+  mast(m,[x,y,z-.501],[x,y,z],r,mul(shadow,R(.712,1.509)),6,10);
+  ellipsoid(m,[x,y,z],[r*.897,.89*r,.01],mul(wood,R(.794,1.28)),0,I,12,6);
+  ellipsoid(m,[x+.013,y,z+.008],[r*.541,.552*r,.008],mul(wood,.79),6,I,9,4)
+ }
+ for(let j=0;j<9;j++){
+  const x=(j-4)*.453,h=.1+.069*sin(j*.543);
+  let a=[x,.665,5.308];
+  if(abs(x)>1.18)ellipsoid(m,a,[.312,h,.218],frost,20,I,13,5)
+ }
+ // Non-uniform clinker bricks and a collared stove pipe.
+ for(let j=0;j<12;j++)for(let l=0;l<3;l++){
+  let c=mul([.428,.28,.204],R(.6,1.22)),y=5.37+j*.187;
+  box(m,[1.96+.266*(l-1),y,-1.553],[.258,.181,.044],c,11);
+  box(m,[2.374,y,-1.965+.271*(l-1)],[.039,.177,.261],c,11)
+ }
+ lathe(m,[1.96,7.539,-1.966],[[.014,.263],[.217,.26],[.241,.227],[.453,.216],[.525,.315],[.579,.26,frost,20],[.653,.023,frost,20]],iron,8,23)
+}
+
 // Board-by-board A-frame lodge with a split gable, inset lantern windows,
 // balcony rails, fascia, stone chimney and cap snow.
 function chalet(id){
+ const S=rnd(1012+id*11591);
  const m=new MeshData(),R=rnd(2496+id*421),body=id?[.329,.189,.109]:[.466,.264,.124],cedar=[.66,.394,.204];
  const glass=[.961,.581,.191],trim=id?[.307,.288,.261]:[.522,.171,.072];
  const paint=[.162,.153,.128];
@@ -127,7 +247,7 @@ function chalet(id){
   const M=transform([x,y,z],side?PI*.5*sign(x):0);
   const bar=(p,r,c=paint,k=6)=>box(m,p,r,c,k,M);
   bar(zero,[width+.182,height+.18,.18]);
-  bar([0,0,.114],[width,height,.103],glass,9);
+  windowNiche(m,M,width,height,S,y>3);
   for(let v of [-1,1]){
    bar([v*width*.514,0,.202],[.091,height+.106,.093],cedar);
    bar([0,v*height*.527,.211],[width+.158,.099,.117],cedar)
@@ -153,13 +273,13 @@ function chalet(id){
    box(m,[0,-.061,q],[7.196,.274,.273],mul(body,R(.81,1.136)),6,M);
   }
   box(m,[0,.044,0],[7.234,.173,9.626],trim,10,M);
-  box(m,[0,.266,0],[7.462,.356,9.77],frost,20,M);
+  driftRoof(m,M,s,41.375+7*s+10*id,S);
   for(let j=0;j<48;j++){
    let p=R(-4.745,4.745);
    ellipsoid(m,[s*3.671,.221,p],[R(.123,.24),.164,R(.126,.358)],frost,20,M,9,4);
    if(j%2){
     let a=vec(M,[s*3.711,.141,p]);
-    mast(m,a,mad(a,up,-R(.25,.954)),R(.024,.054),[.656,.79,.942],22,6,.004)
+    mast(m,a,mad(a,up,-R(.25,.954)),R(.024,.054),[.656,.79,.942],22,11,.002)
    }
   }
   for(let dx of [2.866,3.117])box(m,[s*dx,1.621,4.734],[.166,3.472,.178],paint,6);
@@ -173,17 +293,25 @@ function chalet(id){
  box(m,[0,3.538,4.577],[6.92,.19,1.52],frost,20);
  box(m,[1.959,5.576,-1.965],[.811,4.163,.815],iron,11);
  box(m,[1.96,7.543,-1.965],[1.02,.152,1.012],frost,20);
- mast(m,[1.96,7.45,-1.966],[1.96,8.152,-1.966],.201,paint,8);
+ mast(m,[1.96,7.45,-1.966],[1.96,8.152,-1.966],.201,paint,8,24);
+ homeDetails(m,S);
  return m.pack()
 }
 function winterLight(){
  let m=new MeshData(),green=[.077,.138,.115],shiny=[.537,.347,.154];
- lathe(m,zero,[[-.63,.196],[.134,.197],[.32,.11],[2.62,.062],[2.723,.201],[2.808,.179,shiny,7],[3.26,.252,[1.,.771,.479],9],[3.331,.293],[3.51,.08],[3.68,.007]],green,8,11);
+ lathe(m,zero,[[-.63,.196],[.134,.197],[.32,.11],[2.62,.062],[2.723,.201],[2.808,.179,shiny,7],[3.26,.252,[1.,.771,.479],35],[3.331,.293],[3.51,.08],[3.68,.007]],green,8,28);
+ lathe(m,zero,[[.068,.263],[.114,.26],[.183,.222],[.204,.22,shiny,7],[.232,.132],[.62,.114],[.689,.129],[.718,.129,shiny,7],[.77,.114],[.846,.087]],green,8,22);
+ for(let [y,d] of [[.838,.098],[2.44,.093],[2.62,.119],[2.744,.199],[2.812,.194],[3.253,.26],[3.299,.287]])hoop(m,[0,y,0],d,.016,shiny,7,22);
+ for(let j=0;j<8;j++){
+  let a=j*PI/4;
+  mast(m,[.217*cos(a),.113,.217*sin(a)],[.217*cos(a),.166,.217*sin(a)],.023,shiny,7,6);
+  ellipsoid(m,[.229*cos(a),3.353,.229*sin(a)],[.092,.063,.092],frost,20,I,10,5)
+ }
  for(let j=0;j<6;j++){
   let a=j*PI/3;
   mast(m,[.173*cos(a),2.81,.173*sin(a)],[.244*cos(a),3.29,.244*sin(a)],.019,green,7,6)
  }
- ellipsoid(m,[0,3.438,0],[.286,.166,.288],frost,20,I,15,6);
+ ellipsoid(m,[0,3.438,0],[.286,.166,.288],frost,20,I,24,10);
  return m.pack()
 }
 
@@ -193,7 +321,12 @@ function createAlps(w,r){
  define('lodgeA',chalet(0),164,'prop',9.8);
  define('lodgeB',chalet(1),163,'prop',9.8);
  define('lantern',winterLight(),99,'prop',3.85);
- for(let j=0;j<4;j++)define('treeFir'+j,fir(j),124,'prop',4.55);
+ for(let j=0;j<4;j++){
+  const detail=new MeshData();
+  const trunk=define('treeFir'+j,fir(j,detail),124,'prop',4.55);
+  const needles=define('treeLace'+j,detail,19.7,'prop',4.55,false);
+  needles.instances=trunk.instances;needles.closeLayer=true
+ }
  for(let j=0;j<2;j++){
   define('treeBirch'+j,birch(j),108,'prop',4.381);
   define('berry'+j,berries(j),49,'prop',1.57)
@@ -241,11 +374,23 @@ function createAlps(w,r){
    let p=at(s,(width(s)+.153)*side,-.17);
    let top=mad(p,up,1.206);
    box(logs,add(p,[0,.462,0]),[.143,1.46,.177],cedarBark,6);
-   ellipsoid(logs,top,[.141,.096,.156],frost,20,I,8,4);
+   ellipsoid(logs,top,[.145,.088,.167],frost,20,I,16,7);
+   for(let y0 of [.527,.963]){
+    let a=mad(p,up,y0);
+    mast(logs,mad(a,right,-.106),mad(a,right,.106),.031,iron,7,9);
+    for(let k of [-1,1])ellipsoid(logs,mad(a,right,.106*k),[.01,.025,.025],ink,7,I,7,4)
+   }
    if(prev)for(let a of [.527,.963]){
     let pa=mad(p,up,a),pb=mad(prev,up,a);
     beam(logs,pa,pb,.194,.131,cedarBark,6,right);
-    beam(logs,mad(pa,up,.136),mad(pb,up,.136),.106,.189,frost,20,right)
+    beam(logs,mad(pa,up,.136),mad(pb,up,.136),.102,.159,frost,20,right);
+    let axis=unit(sub(pb,pa)),crossRail=unit(cross(axis,up));
+    logs.grid(23,8,(u,v)=>{
+     const angle=(v-.5)*3.8,drift=noise(s*.27+u,a+v)*.037+.019*sin(u*15+s);
+     let p=mad(mad(vlerp(pa,pb,u),crossRail,sin(angle)*(.102+drift)),up,.135+(.07+drift)*cos(angle));
+     let n=unit(mad(mul(crossRail,sin(angle)),up,1.12*cos(angle)));
+     logs.v(p,n,u,v,frost,20)
+    })
    }
    prev=p
   }
@@ -269,7 +414,7 @@ function createAlps(w,r){
  let range=new MeshData();
  for(let j=0;j<4;j++){
   const end=34+j*4;
-  range.grid(35,117,(u,v)=>{
+  range.grid(63,206,(u,v)=>{
    let s=188+v*212,dl=(s-288)*.04;
    let y=4.45+2.62*sin(dl*3.1+j)+noise(dl*1.6,j+7.3)*6.75;
    let ridge=12.+j*4.7+y+10.6*abs(sin(s*.067+j*7.785))**5;
@@ -277,7 +422,8 @@ function createAlps(w,r){
    let d=start+u*end;
    let peak=smooth(.01,.781,u)*(1.-smooth(.797,1.,u));
    let det=abs(noise(.206*d,.146*s))+.431*abs(noise(.413*d,.417*s));
-   let height=-5.1+peak*(ridge+det*6.7-2.63)+det*2.13;
+   let erosion=.52*abs(noise(.672*d,.724*s))+.291*abs(noise(1.19*d,1.223*s));
+   let height=-5.1+peak*(ridge+det*6.7-2.63+erosion)+det*2.13;
    range.v([d,height,-s],up,d*.1,s*.1,mul([.669,.719,.801],.719+.317*det),26);
   })
  }
@@ -287,6 +433,51 @@ function createAlps(w,r){
  for(let i=0;i<71;i++){
   let s=R(222,361),d=47.7+7.1*sin(.0336*(s-288))+R(-1,7.8);
   put('treeFir'+(i%4),[d,-3.87,-s],R(0,TAU),R(.32,.81),cool())
+ }
+ frozenShoulder(w);
+}
+
+// Rime on last summer's stalks, scattered at the broken snow line.
+function winterWeeds(id){
+ const R=rnd(319214+id*531),m=new MeshData();
+ for(let i=0;i<24;i++){
+  const angle=i*2.4,reach=R(.037,.413),rise=R(.174,.526)*(id?.88:1.);
+  let P=[R(-.243,.243),-.109,R(-.163,.163)],X=[cos(angle),0,sin(angle)],B=cross(X,up);
+  let k=R(.18,.91),t=R(.016,.118),w=R(.009,.019);
+  const at=v=>mad(mad(mad(P,X,v*v*reach),B,t*sin(PI*v)),up,rise*v-k*Math.pow(v,4)*.18);
+  let tint=mul([.604,.414,.243],R(.711,1.27));
+  if(i<6){
+   tube(m,[at(0),at(.375),at(.676),at(1)],[.007,.006,.004,.0015],4,tint,5);
+   for(let j=0;j<5;j++){
+    let a=at(.637+j*.075),b=mad(mad(a,up,.051),B,(j%2?-1:1)*R(.019,.054));
+    mast(m,a,b,.006,mul(tint,1.09),5,4,.0014);
+    if(R()<.62)ellipsoid(m,b,[.018,.012,.014],frost,20,I,5,3)
+   }
+  }else{
+   m.grid(1,5,(u,v)=>{
+    let n=unit(mad(X,up,v*.718)),p=mad(at(v),B,(u-.5)*w*(1.-.86*v));
+    m.v(p,n,u,v,vlerp(tint,frost,.71*v*v),1)
+   })
+  }
+ }
+ // Broken edges of kick-up, pressed into the surrounding terrain.
+ for(let i=0;i<6;i++){
+  let d=R(.04,.138);
+  ellipsoid(m,[R(-.417,.481),-.032,R(-.329,.343)],[d*1.31,d*.71,d],mul(frost,R(.9,1.043)),20,I,9,5)
+ }
+ return m
+}
+function frozenShoulder(w){
+ const R=rnd(6142013);
+ for(let i=0;i<2;i++)w.define('rime'+i,winterWeeds(i),24.7,'prop',1.028,false).closeLayer=true;
+ for(let j=0;j<353;j++){
+  let s=R(-12,453),d=(width(s)+R(-.641,2.54))*(R()<.5?-1:1);
+  if(abs(d)<3.74||s>427&&s<447&&d>0&&d<6.7)continue;
+  let n=floor(R(1,4.2)),q=R(.601,1.14);
+  for(let i=0;i<n;i++){
+   let c=R(.712,1.316);
+   w.put('rime'+j%2,w.at(s+R(-1,1),d+R(-.209,.221),-.023),R(0,TAU),[q,q*c,q],mul(white,R(.867,1.069)))
+  }
  }
 }
 
@@ -300,14 +491,14 @@ function spruceTexture(r){
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(d,e);ctx.lineWidth=r;ctx.strokeStyle=color;ctx.stroke()
  };
  function frond(x,y,u,v,sc,sh){
-  stroke(x,y,x+u,y+v,.012*sc,'#54442b');
+  stroke(x,y,x+u,y+v,.009*sc,'#54442b');
   let h=hypot(u,v),ux=u/h,uy=v/h;
   let n=ceil(133*h);
   for(let j=0;j<n;j++)for(let side of [-1,1]){
    let a=j/n,l=R(.021,.064)*(1.-a*.4)*sc;
    let k=R(.42,1.1),p=x+u*a,q=y+v*a;
    let shade=clamp(floor(R(59,143)*sh),0,233);
-   stroke(p,q,p+l*(ux*k-side*uy),q+l*(uy*k+side*ux),R(.0023,.0079),'rgb('+floor(shade*.706)+','+shade+','+floor(shade*.8)+')')
+   stroke(p,q,p+l*(ux*k-side*uy),q+l*(uy*k+side*ux),R(.00148,.00486),'rgb('+floor(shade*.706)+','+shade+','+floor(shade*.8)+')')
   }
  }
  frond(.48,.0,.047,.936,1.31,.81);
@@ -323,4 +514,91 @@ function spruceTexture(r){
  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
  g.generateMipmap(g.TEXTURE_2D)
+}
+
+// Load-bearing snow forms a rounded arc over each bough. The crest, sag
+// and opposed lobes vary along its length, including partial melt at edges.
+// The separate twigs have their own curved sprays and individual needles.
+function snowyBough(m,detail,p,axis,lateral,root,span,width,t,shade,heavy,R){
+ const roll=R(-.171,.171),seed=R(3.,241.),slope=R(-.17,.12),k0=R(.78,1.14);
+ const rim=(v,side)=>{
+  const r=.056+.85*pow(max(0,sin(v*PI)),.588);
+  return max(.013,width*r*(.874+.104*sin(v*17.+seed)+.121*cos(29.*v+2.*side+seed)+.141*side*sin(12.1*v+seed)))
+ };
+ const station=v=>mad(p(mix(root,span,v)),lateral,.105*width*sin(4.*v+seed));
+ const drift=(v,u)=>{
+  const c=cos(u),d=sin(u),radius=rim(v,d),k=d*radius;
+  let puff=radius*(.58+.12*sin(seed+.35*u+v*11.1))+.046;
+  const under=c<0?-.026*c:.0;
+  let pos=mad(station(v),lateral,k);
+  pos[1]+=.041+(.713*c-.267)*puff*k0+roll*k+slope*v*width+under;
+  pos[1]+=.014*sin(18.*v+seed+u*3.)+.017*cos(31.*v-2.4*u)*d;
+  return pos
+ };
+ if(heavy){
+  let col=mul(frost,R(.901,1.024));
+  m.grid(8,8,(u,v)=>{
+   let a=(u-.5)*4.83;
+   let pt=drift(v,a),du=sub(drift(v,a+.16),drift(v,a-.16));
+   let dv=sub(drift(min(1,v+.028),a),drift(max(0,v-.028),a));
+   let n=unit(cross(du,dv));
+   let ao=(.721+.279*smooth(-.84,.976,n[1]))*(.813+.179*smooth(0,.46,v));
+   m.v(pt,n,u,v,mul(col,ao),20)
+  })
+ }else{
+  m.grid(4,4,(u,v)=>{
+   let a=(u-.5)*2.43;
+   m.v(drift(v,a),unit(mad(up,lateral,a*.68)),u,v,mul(shade,.819+.282*v),21)
+  })
+ }
+ // Coherent, tapered, shadowed snow lobes on the leading edge. The wind
+ // strips occasional gaps and leaves the branchlets exposed between them.
+ const count=t>.87?2:t>.52?3:5;
+ for(let i=0;i<count;i++){
+  let side=i%2?1:-1,v=(i+.64)/count,H=R(.67,1.08);
+  let a=drift(v,.671*side),b=drift(v,.961*side);
+  const span0=rim(v,side),w=max(.05,span0*R(.198,.389));
+  const sprig=unit(mad(mul(lateral,side),axis,R(.156,1.34)));
+  let start=mad(b,up,-.024),end=mad(mad(start,sprig,H*span0*.834),up,-(.135+span0*.91)*H);
+  if(heavy&&R()<.774){
+   let atop=mad(a,up,w*.16);
+   let M=basis(sprig,up,cross(sprig,up),zero);
+   let u=R(.876,1.054);
+   detail.grid(8,5,(x,y)=>{
+    let k=(y-.5)*PI,rad=cos(k),l=cos(TAU*x)*rad,z=sin(TAU*x)*rad,h=sin(k);
+    let dir=vec(M,[l*1.27,h*.617,z*u],0);
+    dir[1]-=l*.451;
+    let pos=mad(atop,dir,w);
+    let n=unit(vec(M,[l*.69+h*.557,h*1.38,z/u],0));
+    detail.v(pos,n,x,y,mul(frost,.79+.159*h+.033*l),20)
+   },true)
+  }
+  // Small fir shoots radiate out of the load. The silhouettes include real
+  // needles in addition to the alpha-tested sprays.
+  if(i%2===0){
+   let mid=vlerp(start,end,.51);mid[1]+=.043;
+   tube(detail,[start,mid,end],[.016,.008,.002],5,cedarBark,6);
+   let tangent=unit(sub(end,start)),crosswise=unit(cross(tangent,up));
+   for(let q=0;q<13;q++){
+    const ratio=(q+.43)/13,u=R(.047,.132)*(1.-.336*ratio),side=q%2?1:-1;
+    let a0=mad(vlerp(start,end,ratio),up,.041*sin(PI*ratio));
+    let d=unit(mad(mad(tangent,crosswise,side*R(.483,1.78)),up,R(-.21,.71)));
+    let tint=mul(shade,R(.88,1.71));
+    let j=detail.v(mad(a0,tangent,-.018),d,0,0,tint,32);
+    detail.v(mad(a0,tangent,.023),d,1,0,shade,32);
+    detail.v(mad(a0,d,u),unit(mad(d,up,.476)),.49,1,mul(tint,1.26),32);
+    detail.i.push(j,j+1,j+2)
+   }
+  }
+  let spread=unit(cross(sprig,up));
+  for(let k of [-1,1]){
+   let base=vlerp(start,end,.27),tip=mad(mad(end,axis,R(.02,.19)),spread,k*.146);
+   let w=R(.113,.237)*(.74+.39*width);
+   detail.grid(2,3,(x,y)=>{
+    let X=2.*x-1,pos=mad(vlerp(base,tip,y),spread,w*X);
+    pos[1]+=.088*sin(y*PI)-.072*X*X;
+    detail.v(pos,unit(mad(mad(sprig,spread,X*.55),up,.447)),x,y,mul(shade,.817+.551*y),21)
+   })
+  }
+ }
 }

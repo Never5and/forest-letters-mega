@@ -48,7 +48,7 @@ class Letter{
    $('retry').onclick=()=>{location.href='https://github.com/Never5and/forest-letters-mega/releases/latest/download/forest-letters-four-seasons.html'};
    return
   }
-  bindGarage(this,files);this.audio=new ForestAudio(files,this);
+  bindGarage(this,files);this.audio=new ForestAudio(files,this);this.mail=new Mailbox(this);
   let dbg=gl.getExtension('WEBGL_debug_renderer_info');
   const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'';
   const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||/Mali|Adreno|PowerVR|Apple GPU/i.test(gpu);
@@ -96,6 +96,7 @@ class Letter{
   }finally{this.switching=false}
  }
  fail(message){
+  this.mail?.leave();
   document.body.dataset.page='load';this.state='load';
   $('loadingLine').hidden=true;$('loadingText').textContent=message;
   $('retry').hidden=false;this.audio?.ctx?.suspend()
@@ -105,6 +106,7 @@ class Letter{
   clearTimeout(this.noticeTimer);this.noticeTimer=setTimeout(()=>$('notice').classList.remove('on'),duration)
  }
  page(state){
+  if(['done','reading','arrive'].includes(this.state)&&state!=='done'&&state!==this.state)this.mail?.leave();
   this.state=state;this.meter.reset();if(state==='pause'||state==='done')this.meter.readTrip();document.body.dataset.page=state;document.body.classList.remove('clean');$('notice').classList.remove('on');
   this.devices.cancel();this.dirty=true;this.audio?.update(true)
  }
@@ -124,7 +126,8 @@ class Letter{
   if(this.state==='drive'){this.pause();return}
   if(this.state==='pause'){this.page('drive');this.clock=performance.now();return}
   if(this.state==='prefs'){this.page(this.menuFrom);this.store();return}
-  if(this.state==='done')this.home()
+  if(this.state==='reading'){this.mail.archive();return}
+  if(this.state==='done'||this.state==='album')this.home()
  }
  pause(){
   if(this.state!=='drive')return;
@@ -140,7 +143,7 @@ class Letter{
  soundToggle(){
   if(!this.audio)return;
   this.muted=!this.muted;if(!this.muted)this.audio.init();
-  this.audio.update(true);this.setSoundIcon();this.store()
+  this.mail?.muted();this.audio.update(true);this.setSoundIcon();this.store()
  }
  setSoundIcon(){setIcon('sound',this.muted?'mute':'speaker');$('sound').setAttribute('aria-pressed',String(!this.muted))}
  switchCruise(force){
@@ -178,18 +181,23 @@ class Letter{
   if(!this.loaded||this.capturing)return;
   let r=this.renderer;this.capturing=true;
   try{
-   let scale=min(2.5,(this.meter.mobile?2880:3840)/max(innerWidth,innerHeight),sqrt((this.meter.mobile?3570000:7600000)/(innerWidth*innerHeight)));
+   const g=r.g,small=this.meter.mobile||!r.hdr;
+   const limit=min(g.getParameter(g.MAX_TEXTURE_SIZE),g.getParameter(g.MAX_RENDERBUFFER_SIZE),small?2880:5120);
+   let scale=min(3,limit/max(innerWidth,innerHeight),sqrt((small?3570000:8294400)/(innerWidth*innerHeight)));
    if(r.quality===0)scale=min(scale,1.26);
+   r.captureSamples=small||!r.quality?4:8;
    r.nativeCapture=true;r.fit(round(innerWidth*scale),round(innerHeight*scale));this.draw(0,true);
    r.canvas.toBlob(blob=>{
     this.capturing=false;
     if(!blob){this.notify('未生成照片');return}
     let a=document.createElement('a'),url=URL.createObjectURL(blob);
-    a.href=url;a.download='林间来信-'+region(this.car.s)+'-'+Date.now()+'.jpg';a.click();
+    a.href=url;a.download=GAME_NAME+'-'+region(this.car.s)+'-'+Date.now()+'.jpg';a.click();
     this.notify('照片已生成');setTimeout(()=>URL.revokeObjectURL(url),8000)
    },'image/jpeg',.975)
-   }finally{
-   r.nativeCapture=false;r.fit();this.draw(0,true)
+  }catch(e){
+   this.capturing=false;console.warn(e);this.notify('照片未能生成，请稍后重试')
+  }finally{
+   r.captureSamples=0;r.nativeCapture=false;r.fit();this.draw(0,true)
   }
  }
  detail(q){
@@ -229,7 +237,7 @@ class Letter{
    let n=ceil(dt*119.999);
    for(let j=0;j<n;j++){
     if(this.car.step(dt/n,held,this.cruise,this.assisted)){
-     this.car.v=0;this.car.brake=1;this.finishTime=0;this.page('arrive');break
+     this.car.v=0;this.car.brake=1;this.finishTime=0;this.page('arrive');this.mail.prepare();break
     }
    }
    this.readout()
@@ -237,7 +245,7 @@ class Letter{
    this.time+=dt;this.finishTime+=dt;this.glow=.062+.938*smooth(1.9,3.18,this.finishTime);
    this.car.brake=damp(this.car.brake,.05,1.28,dt);
    if(this.finishTime>=5.23&&this.state!=='done'){
-    this.page('done');const t=floor(this.elapsed);
+    this.page('done');this.mail.deliver();const t=floor(this.elapsed);
     $('receipt').innerHTML='<span>'+round(METRES[END])+' m</span><span>'+String(floor(t/60)).padStart(2,'0')+'′ '+String(t%60).padStart(2,'0')+'″</span>'
    }
   }
@@ -261,6 +269,7 @@ class Letter{
    if(this.dirty||['drive','arrive','home','done'].includes(this.state)){
     this.meter.begin();this.draw(dt,this.dirty);this.meter.record(t,elapsed)
    }
+   if(this.mail.active)this.mail.paint();
    this.audio.update()
   }
   requestAnimationFrame(next=>this.run(next))

@@ -89,3 +89,52 @@ Forest.prototype.temporalFinish=function(cam,u,d){
  P.present.use().each({invRes:u.invRes,screenBuffer:6,clarity:.56+.38*(1-(this.scaleFactor||1))});this.screen();
  B.historyA=H;B.historyB=A
 };
+
+// In a saved still a shutter holds a single simulation instant. Integrate
+// the coverage, materials, fog, contact shadows and depth-of-field of each
+// subpixel separately. The moving world, light maps and mirrors are shared.
+const SHUTTER_4=[[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]];
+const SHUTTER_8=[[-7,3],[-5,-5],[-3,7],[-1,-1],[1,-7],[3,1],[5,5],[7,-3]].map(p=>p.map(x=>x/16));
+GLSL.develop=GLSL.finish.slice(0,GLSL.finish.indexOf('void main()'))+`
+uniform int hdrPlate;
+void main(){
+ vec3 color=texture(photo,vUV).rgb;
+ if(hdrPlate==1)color=curve(color*.927);
+`+GLSL.finish.slice(GLSL.finish.indexOf(' color=pow(color,vec3(.45455));'));
+Forest.prototype.addSample=function(c,u,d){
+ const {P,g,buffers:B,sampleNo:i}=this;
+ this.output(B.negative);
+ if(i){
+  g.enable(g.BLEND);
+  g.blendColor(0,0,0,1/(i+1));g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA)
+ }
+ P.expose.use().each(c).each(u).each(d).each({photo:5,bladeAngle:i*2.399963,linearTarget:this.hdr?1:0});
+ this.screen();g.disable(g.BLEND)
+};
+Forest.prototype.expose=function(cam){
+ const {P,g,width:w,height:h}=this;
+ if(!P.expose){
+  P.expose=new Pipeline(g,'open shutter',GLSL.screen,GLSL.finish,'#define CAMERA_SAMPLE\n');
+  P.develop=new Pipeline(g,'develop still',GLSL.screen,GLSL.develop)
+ }
+ const points=this.captureSamples===8?SHUTTER_8:SHUTTER_4;
+ try{
+  let film=this.buffers.negative;
+  if(!film||film.w!==w||film.h!==h)film=this.target('negative',w,h);
+  const before=this.detailTriangles;
+  for(let i=0;i<points.length;i++){
+   const [x,y]=points[i];
+   const subview=offsetView({...cam,proj:cam.proj.slice()},cam.proj[8]+2*x/w,cam.proj[9]+2*y/h);
+   this.sampleNo=i;this.detailTriangles=before;
+   this.shared.shutterPhase=((i*5)%points.length)/points.length;
+   g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE);
+   this.eye(subview)
+  }
+  this.output(null);this.bind(5,film.c);
+  P.develop.use().each(this.shared).each({photo:5,hdrPlate:this.hdr?1:0,grain:.0048});this.screen()
+ }finally{
+  g.disable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);
+  this.shared.shutterPhase=0;
+  if(!this.keepFilm)this.release('negative')
+ }
+};

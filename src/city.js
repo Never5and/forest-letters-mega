@@ -5,6 +5,7 @@ GLSL.street=GLSL.common+`
 uniform sampler2D lampMap;
 uniform vec4 waves[12];
 uniform vec4 tramLights[2];
+uniform vec4 tailLine,frontLine;
 // Integrate local specular streaks along the view-to-emitter direction.
 // Rough asphalt broadens and breaks the long axis. The moving images of
 // the whole vehicles come from the planar pass, separately from this lobe.
@@ -32,14 +33,35 @@ vec3 movingLamps(vec3 base,vec2 p,float wet,float grit){
   float shine=spec*smoothstep(4.21,4.66,local.y)*smoothstep(0.,2.,dot(observer.xz-pose.xy,pose.zw)-4.);
   outlight+=vec3(1.,.79,.48)*(beam*(base+.011)*1.08+wet*shine*(.519+grit*.681));
  }
- vec3 rear=(vehicleInv*vec4(wp,1.)).xyz;
- if(abs(rear.x)<3.8&&abs(rear.z)<13.){
+ // Approximate the elongated specular lobe of a horizontal LED light bar.
+ // lampLine.xy are its height and longitudinal position. Project the two
+ // endpoints into the water in vehicle coordinates, then integrate along
+ // the eye-to-lamp direction so the streak slides with the viewing angle.
+ vec3 point=(vehicleInv*vec4(wp,1.)).xyz;
+ if(abs(point.x)<7.8&&abs(point.z)<15.){
   vec3 eye=(vehicleInv*vec4(observer,1.)).xyz;
-  float line=(1.-smoothstep(.86,2.32,abs(rear.x)));
-  float gate=smoothstep(2.27,2.83,rear.z)*smoothstep(2.4,4.33,eye.z);
-  float U=(eye.y*2.55+eye.z*1.042)/max(eye.y+1.042,.051);
-  float l=(1.-smoothstep(.13,1.76+1.7*grit,abs(rear.z-U)));
-  outlight+=vec3(1.,.008,.004)*line*gate*wet*l*(.089+braking*.481)*(.14+.71*grit);
+  bool back=eye.z>0.;
+  vec4 bar=back?tailLine:frontLine;
+  float gate=smoothstep(.08,1.43,abs(eye.z)-abs(bar.y));
+  gate*=smoothstep(-.14,.27,point.z*sign(bar.y)-abs(bar.y));
+  if(gate>.0001){
+   float k=eye.y/max(.012,eye.y+bar.x);
+   vec2 centre=mix(eye.xz,vec2(0.,bar.y),k);
+   vec2 dir=normalize(eye.xz-vec2(0.,bar.y));
+   float a=(point.z-centre.y)/max(.25,abs(dir.y))*sign(dir.y);
+   float b=abs(point.x-centre.x-a*dir.x);
+   float halfWidth=bar.z*k;
+   float feather=.069+.211*(1.-wet)+.132*abs(a);
+   float lateral=1.-smoothstep(halfWidth-.062,halfWidth+feather,b);
+   float edge=exp(-sq((b-halfWidth*.94)/(.097+feather*.64)));
+   float lobes=.32+.83*(1.-wet)+.05*length(eye.xz-centre);
+   float energy=1./(1.+sq((a+(grit-.5)*.73)/lobes));
+   float shine=energy*(.486+.82*wet)*(.167+.764*grit+.493*grit*grit);
+   float line=lateral*shine+.279*edge/(1.+sq(a/(lobes*1.654)));
+   float breakup=.33+.67*smoothstep(.22,.626,grit);
+   vec3 led=back?vec3(1.,.005,.001)*(.194+.738*braking):vec3(.53,.783,1.)*.112*head;
+   outlight+=led*gate*(line*breakup+edge*shine*bar.w);
+  }
  }
  return outlight;
 }
@@ -75,6 +97,11 @@ void main(){
  float edge=abs(d);
  float puddle=smoothstep(.537,.69,flow.x*.39+g.y*.357+.43*grain.z+lightingMode*.092);
  float wet=sat(.456+.24*g.r+.22*flow.g+.414*puddle);
+ // Pockets of water lie between raised aggregate. The last strip against
+ // each kerb stays glossy even in the lighter shower.
+ float gutter=smoothstep(5.19,5.91,edge)*(1.-smoothstep(6.18,6.34,edge));
+ wet=mix(wet,1.,gutter*.78);
+ puddle=mix(puddle,.97,gutter*.822);
  // Rain streaks, patch repairs, parallel polished tram rail flanges, lane
  // reflectors, double yellow curb paint and zebra crossings at side streets.
  vec2 dir=vec2(1.,0.);
@@ -181,6 +208,7 @@ void main(){
 
 GLSL.town=GLSL.common+`
 uniform sampler2D posters,lampMap;
+uniform vec4 streetBasis;
 in float coverage;
 vec3 cityLight(vec2 p){
  vec3 c=texture(lampMap,(vec2(p.x,-p.y)+vec2(17.,64.))/vec2(34.,560.)).rgb;
@@ -198,7 +226,40 @@ void main(){
  vec2 uv=tex;
  float brightness=1.;
  vec3 lamps=cityLight(wp.xz);
- if(m==56){
+ if(m==67){
+  // A second layer of glass in front of real furniture and the old atlas.
+  vec2 st=wp.zy*.913+wp.x*vec2(.522,.13);
+  vec2 beading=texture(randTex,st).rg-.5;
+  vec2 runs=texture(randTex,st*vec2(.467,.029)).gb;
+  vec3 slope=unitv(N+vec3(beading.x,.53*beading.y,beading.y)*.022);
+  vec3 R=reflect(-V,slope);
+  vec3 reflected=textureLod(reflection,R,1.01+1.33*runs.x).rgb;
+  if(streetBasis.w>.5)reflected*=reflected*8.;
+  float edge=fres(abs(dot(slope,V)));
+  vec3 tint=vec3(.781,.894,.928);
+  float rain=smoothstep(.657,.846,runs.g+.132*beading.r);
+  frag=vec4(tint*min(vec3(2.),reflected)*.923+.042*skyCol+.034*lamps,.085+.266*edge+.093*rain);
+  return;
+ }else if(m==64||m==65){
+  // Inside a shop the luminaires are above the counter. Front-facing
+  // merchandise and the rounded edges of the shades catch indirect light.
+  vec2 wear=texture(randTex,wp.xz*.83+wp.yx*.1).rg;
+  float bounce=.182+.739*sat(dot(N,normalize(vec3(.43*N.x,.87,.19))));
+  float warm=.324+.165*sin(.56*wp.x+floor(-wp.z/3.9)*41.6);
+  vec3 tint=mix(vec3(.731,.863,1.),vec3(1.44,.883,.463),warm);
+  illum=srgb(base)*tint*(bounce+.25)*(.81+.291*wear.r);
+  rough=m==64?.417:.225;
+  metal=m==65?.183:.06;
+  base*=.768;
+ }else if(m==66){
+  float soft=.28+.72*sat(N.y+.161);
+  base*=vec3(1.,.924,.869);
+  illum=srgb(base)*(.247+.471*soft)*(.314+.708*tex.y);
+  rough=.558;
+ }else if(m==68){
+  float thread=texture(randTex,wp.zy*2.6).r;
+  base*=.81+thread*.323;rough=.836;
+ }else if(m==56){
   // A reflected, warm strip under each market awning.
   illum=srgb(base)*vec3(1.531,1.19,.86)*(.331+.684*sat(N.y+.273)+.201*sat(N.z));
   rough=.387;
@@ -211,7 +272,15 @@ void main(){
   if(abs(N.y)>.64)st=wp.xz*.152;
   vec3 map=texture(nMap,st).rgb;
   base*=texture(albedo,st).rgb*1.65;
-  N=relit(N,st,map,.612);rough=.756;
+  vec2 qNoise=vec2(wp.x+wp.z,.42*wp.y);
+  vec3 damp=texture(randTex,qNoise*vec2(.191,.039)).rgb;
+  float streak=texture(randTex,qNoise*vec2(.751,.037)).g;
+  float lintel=1.-smoothstep(.0,.732,abs(mod(wp.y+.856,2.89)-.341));
+  float grime=(.326*streak+.504*damp.x)*(.216+.625*lintel+.743*(1.-smoothstep(.19,1.306,wp.y)));
+  float rim=.3+.7*sat(N.y);
+  base*=1.054-.245*grime-.13*damp.b;
+  base=mix(base,base*vec3(.676,.76,.692),smoothstep(.18,.392,grime)*.447);
+  N=relit(N,st,map,.76);rough=.765-.224*grime-.109*rim;
   if(m==31||m==50){
    vec2 q=st*(m==50?vec2(15.,22.):vec2(34.,49.));
    if(m==50)q.x+=floor(q.y)*.5;
@@ -236,7 +305,7 @@ void main(){
  }else if(m==34||m==35||m==36||m==37||m==38||m==41||m==60){
   vec3 emitted=texture(posters,tex).rgb;
   vec3 q=emitted*emitted;
-  float intensity=m==34?2.13:m==35?5.76:m==36?1.36:m==37?1.84:m==38?1.08:3.76;
+  float intensity=m==34?2.13:m==35?5.76:m==36?1.23:m==37?1.84:m==38?1.08:3.76;
   if(m==60){
    vec2 dots=fract(tex*vec2(1632.,1680.))-.5;
    float pixels=1.-smoothstep(.28,.535,length(dots));
@@ -246,7 +315,7 @@ void main(){
   }
   if(m==36){
    float glass=.826+.112*smoothstep(.64,.86,fract((wp.x+wp.z)*.141+wp.y*.04));
-   q*=glass;
+   q*=glass*.45;
   }
   illum=q*intensity*base;
   base=emitted*.37;rough=.185;
@@ -255,9 +324,17 @@ void main(){
  }else if(m==45||m==44||m==33||m==40||m==7||m==8){
   rough=m==45?.115:m==44?.22:.362;metal=m==7||m==40?.794:.271;
   if(m==45){
-   vec2 u=wp.zy*.038+N.xz;
-   base+=.097*texture(randTex,u).rgb;
-   illum+=base*vec3(.19,.35,.49);
+   vec3 R=reflect(-V,N);
+   float grime=texture(randTex,vec2(wp.x+wp.z,wp.y)*vec2(.365,.861)).r;
+   float blind=.36+.51*smoothstep(.616,.961,fract(wp.y*.594+.245));
+   vec3 glow=vec3(.988,.693,.373)*.064*blind;
+   if(pass<.5){
+    vec3 hit=textureLod(reflection,R,1.84).rgb;
+    if(streetBasis.w>.5)hit*=hit*8.;
+    glow+=min(vec3(1.534),hit)*(.125+.307*fres(abs(dot(N,V))));
+   }
+   illum+=glow*(.631+.401*grime)+vec3(.004,.014,.018);
+   base*=.546;
   }
  }else if(m==47||m==48){
   float k=m==47?wp.y*49.:wp.z*31.+wp.x*31.;
@@ -275,6 +352,28 @@ void main(){
   vec3 R=reflect(-V,N);
   color+=mix(sky,lamps,.62-.41*height)*(.019+.208*f+.046*metal)*(1.-rough);
   if(m==33||m==7||m==40||m==44||m==45)color+=lamps*pow(sat(dot(N,unitv(V+vec3(0.,.64,.397)))),9.)*.24;
+ }
+ float low=1.-smoothstep(.163,.793,wp.y);
+ float canopy=smoothstep(2.71,3.921,wp.y)*(1.-smoothstep(3.933,4.288,wp.y));
+ float cavity=(1.-.35*low)*(.95-.295*canopy);
+ if(m==30||m==31||m==33||m==39||m==50||m==44||m==7||m==47||m==48||m==65){
+  float up=sat(N.y);
+  float water=smoothstep(.39,.673,texture(randTex,wp.xz*.11+wp.y*.035).g);
+  float wet=water*(.063+.621*up)*(.176+.824*(1.-smoothstep(1.9,3.67,wp.y)));
+  color*=cavity*(1.-.279*wet);
+  if(pass<.5&&(wet>.034||m==7||m==44||m==33)){
+   vec3 R=reflect(-V,N);
+   vec3 r=textureLod(reflection,R,2.45+1.7*rough).rgb;
+   if(streetBasis.w>.5)r*=r*8.;
+   float f=.057+.77*fres(abs(dot(N,V)));
+   color+=min(r,vec3(1.87))*f*(.482*metal+wet*.791+(m==44?.65:.0));
+   if(m==44){
+    vec2 uv=vec2(wp.x+wp.z,wp.y);
+    vec2 stain=texture(randTex,uv*vec2(.278,.136)).rg;
+    color*=.85+.181*stain.x;
+    color+=pow(sat(dot(N,normalize(V+vec3(.21,1.,.384)))),21.)*.087*lamps;
+   }
+  }
  }
  if(pass<.5&&wp.y<3.4)color+=localLights(N,srgb(base))*.396;
  frag=vec4(color+illum,1.);
@@ -330,13 +429,16 @@ function bakeDistrictLights(r,fixtures){
 
 // Street-facing façade is local +Z. The block has a recessed ground-floor
 // arcade, heavy lintels, cantilever AC housings, pipes and service balconies.
-function tenement(index){
+function tenement(index,detail){
  const R=rnd(999014+index*1777),m=new MeshData(),w=11.862;
  const colors=[[.546,.646,.674],[.747,.642,.529],[.725,.692,.668],[.594,.448,.362],[.405,.547,.558],[.511,.496,.534]];
  const base=colors[index%6],stone=mul(base,.751),metal=[.37,.391,.416],windows=[.068,.116,.166],brass=[.325,.262,.193];
  const H=4.81+(6+index%6)*2.89;
  const B=(x,y,z,a,b,c,col,k=30)=>box(m,[x,y,z],[a,b,c],col,k);
- B(0,H*.5,-6.563,w,H,10.98,base,index%2?31:30);
+ B(0,H*.5,-7.601,w,H,8.898,base,index%2?31:30);
+ B(0,H*.5+1.984,-2.06,w,H-3.968,2.839,base,index%2?31:30);
+ for(const side of [-1,1])B(side*5.843,1.921,-1.779,.172,3.849,2.871,stone,31);
+ arcadeTrim(detail,index);
  B(0,H-.23,-5.88,w+.217,.541,12.66,stone);
  B(-2.72,H+1.024,-3.25,4.136,2.513,5.69,stone);
  B(1.752,H+.844,-5.98,3.198,1.768,3.13,metal,39);
@@ -370,6 +472,7 @@ function tenement(index){
     let X=x+(R()<.5?.726:-.683),dy=R()<.5?.41:2.213;
     B(X,y+dy,.316,.93,.551,.642,[.652,.639,.606],33);
     B(X+.084,y+dy,.658,.633,.365,.08,ink,48);
+    if(j<2)roomAir(detail,X,y+dy);
     B(X-.34,y+dy-.056,.67,.114,.217,.028,metal,33);
     B(X,y+dy-.326,.297,1.02,.086,.713,metal,7)
    }
@@ -391,11 +494,11 @@ function tenement(index){
  }
  for(let i=0;i<3;i++){
   let x=i*3.877-3.879;
-  B(x,1.898,-1.,3.693,3.256,.129,metal,33);
+  B(x,1.898,-2.978,3.793,3.256,.129,metal,33);
   const shut=i===2&&index%5===3;
   if(shut)B(x,1.899,-.882,3.65,3.213,.15,base,47);
   else{
-   printFace(m,[x,1.924,-.913],3.644,3.091,4,(index*3+i)%8,36,I,false,[.833,.884,.942]);
+   printFace(m,[x,1.924,-2.894],3.747,3.171,4,(index*3+i)%8,36,I,false,[.833,.884,.942]);
    for(let d of [-1.827,-.572,.616,1.83])B(x+d,1.957,-.724,.067,3.296,.122,ink,7);
    B(x,2.704,-.705,3.576,.067,.13,ink,7);
    B(x,.326,-.722,3.589,.276,.167,stone,31);
@@ -478,6 +581,7 @@ function islandTram(id){
   lightBox(m,zero,1.383,.521,.128,3,0,transform([0,4.288,side*4.23],side>0?0:PI),false,41);
   lightBox(m,zero,1.066,.424,.078,3,4,transform([0,2.69,side*4.274],side>0?0:PI),false,38)
  }
+ tramDetail(m,green,cream,chrome);
  for(let x of [-.128,.128]){
   mast(m,[x,4.962,-1.364],[x,6.798,2.943],.034,chrome);
   mast(m,[x,4.821,-2.027],[x,4.963,-1.35],.062,chrome)
@@ -538,9 +642,10 @@ function crossingHead(side){
 class StreetSet{
  constructor(r,scene){
   let g=r.g;this.r=r;this.list=[];this.trams=[];
+  this.glass=new NeonGlass(r,scene);
   this.P=r.P.arcade||(r.P.arcade=new Pipeline(g,'night façades',GLSL.mesh,GLSL.town));
   this.mesh=(name,data)=>{
-   let geo=new Geometry(g,data.mesh,data.instances),spec={geo,kind:5,name,r:data.radius,fixed:data.fixed,clip:data.clip,back:data.back};
+   let geo=new Geometry(g,data.mesh,data.instances),spec={geo,kind:5,name,r:data.radius,fixed:data.fixed,clip:data.clip,back:data.back,reach:data.reach,windows:data.windows};
    r.bounds(spec,data.mesh);
    this.list.push(spec);
    if(name.startsWith('tramcar'))this.trams.push(spec);
@@ -568,14 +673,19 @@ class StreetSet{
 
   r.bind(5,r.T.wall);r.bind(6,r.T.walln);r.bind(7,r.T.arcade);r.bind(11,r.T.lamps);
   glow.use().each(r.shared).each({albedo:5,nMap:6,posters:7,lampMap:11,kind:5,VP:cam.m,observer:C,pass});
+  let panes=false;
   for(let item of this.list){
+   if(item.reach&&pass===2||item.windows&&pass>0)continue;
+   if(item.windows&&!panes){
+    panes=true;g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false)
+   }
    const geo=item.geo,n=geo.list.length;
    let number=0;
    for(let i=0;i<n;i++){
     if(outside(planes,item.box,i*6))continue;
     let a=geo.list[i],dx=a[0]-C[0],dz=a[2]-C[2];
     if(!item.fixed){
-     let dist=pass===2?66:pass===1?102:158;
+     let dist=item.reach?(pass===1?item.reach*.671:item.reach):pass===2?66:pass===1?102:158;
      if(abs(dz)>dist+item.r||abs(dx)>dist+item.r)continue
     }
     const t=12*number;
@@ -593,14 +703,20 @@ class StreetSet{
      }
      if(cut>.999)continue
     }
+    if(item.reach){
+     let far=item.reach*(pass===1?.671:1.)+item.r;
+     cut=max(cut,smooth(far-10,far,abs(dz)));
+     if(cut>.998)continue
+    }
     geo.buf.set(a,t);geo.buf[t+11]+=.495*cut;number++;
    }
    if(number){geo.setInstances(geo.buf,number);r.solid(geo,number)}
   }
+  if(panes){g.disable(g.BLEND);g.depthMask(true)}
  }
  drop(){
   let g=this.r.g;
-  for(let o of this.list)o.geo.drop();
+  this.glass.drop();for(let o of this.list)o.geo.drop();
   if(this.r.T.lamps){g.deleteTexture(this.r.T.lamps);delete this.r.T.lamps}
  }
 }
@@ -616,7 +732,21 @@ function createHongKong(w,r){
  };
  const lane=(s,x,h=0)=>[centre(s)+x,h,-s];
  const shop=(s,side,d=9.087,y=0)=>transform(lane(s,d*side,y),roadAngle(s)-side*PI*.5);
- for(let k=0;k<8;k++)define('flat'+k,tenement(k),32);
+ const addSmall=(name,m,range=42)=>{
+  const o=define(name,m,7,true);
+  o.detailOnly=true;o.reach=range;return o
+ };
+ const glassParts=[];
+ for(let k=0;k<8;k++){
+  const trim=new MeshData(),[room,pane]=shopKit(k);
+  const b=define('flat'+k,tenement(k,trim),32);
+  // Use the same transforms as the actual buildings, including side streets.
+  addSmall('arcade'+k,trim,41).instances=b.instances;
+  addSmall('interior'+k,room,38).instances=b.instances;
+  glassParts.push([pane,b.instances])
+ }
+ addSmall('drains',ironwork(),35);
+ addSmall('tactile',tactile(),41);
  for(let k=0;k<4;k++)define('tower'+k,highRise(k),69);
  for(let k=0;k<2;k++){
   define('tramcar'+k,islandTram(k),7,true);put('tramcar'+k,[2.651,0,-120]);
@@ -640,7 +770,9 @@ function createHongKong(w,r){
    if(!cross){
     box(paving,[0,.048,0],[8.09,.238,2.039],[.503,.453,.439],50,B);
     box(paving,[-3.992*side,.082,0],[.261,.234,2.044],[.606,.619,.572],30,B);
-    if(i%5===0)box(paving,[-4.327*side,.008,0],[.263,.02,.689],ink,48,B)
+    const mount=(key,off,y)=>items[key].instances.push([...lane(s,side*off,y),roadAngle(s),1,1,1,0,1,1,1,0]);
+    mount('tactile',6.596,.168);
+    if(i%5===0)mount('drains',5.911,.0)
    }
   }
  }
@@ -768,6 +900,9 @@ function createHongKong(w,r){
   let pos=lane(s+offset,side*9.667,.008);
   put('cab',pos,roadAngle(s)-side*1.547);
   lights.push([lane(s+offset,side*7.13,.72),[1.,.771,.533],6.648])
+ }
+ for(let [k,[m,instances]] of glassParts.entries()){
+  const obj=addSmall('windows'+k,m,41);obj.windows=true;obj.instances=instances
  }
  bakeDistrictLights(r,lights);
  r.extras=new StreetSet(r,items);

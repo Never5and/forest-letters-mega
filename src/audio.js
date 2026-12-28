@@ -84,7 +84,8 @@ class ForestAudio{
    pinewind:route===WINTER?amb*(.64+.11*sin(s*.062)):0,
    roll:gas*(.42+v*.044)*amb*(1.-river*.58)*[1,.7,.88,.68][route]};
   for(let k in this.stems){
-   let a=this.stems[k];a.mix.gain.setTargetAtTime(vol[k],t,k==='roll'?.13:.32);
+   let a=this.stems[k];const distance=app.mail?.source?(k==='tune'?.185:.25):1;
+   a.mix.gain.setTargetAtTime(vol[k]*distance,t,app.mail?.source ? .085 :k==='roll'?.13:.32);
    if(k==='roll')a.track.playbackRate.setTargetAtTime(.59+v*.079,t,.12)
   }
   this.master.gain.setTargetAtTime(app.muted||document.hidden?0:suspended?.34:1,t,.14)

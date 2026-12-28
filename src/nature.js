@@ -54,39 +54,38 @@ function makeGround(s0,isFar=false){
 }
 function* groundRows(s0,isFar,split){
  if(MAP)return yield* routeGround(s0,isFar,split);
- const steps=isFar?9:66,crossway=[];
- for(let tier of [[0,5,isFar?8:31],[5,10,isFar?4:14],[10,21,isFar?4:10],[21,55,isFar?4:8],[55,104,3]]){
+ const steps=isFar?13:112,crossway=[];
+ for(let tier of [[0,5,isFar?10:56],[5,10,isFar?5:21],[10,21,isFar?5:12],[21,55,isFar?5:10],[55,104,4]]){
   for(let j=0;j<tier[2];j++)crossway.push(mix(tier[0],tier[1],j/tier[2]));
  }
  crossway.push(104);
  let offsets=[...crossway.slice(1).reverse().map(x=>-x),...crossway];
- let r=new MeshData(),w=offsets.length;
+ let w=offsets.length,r=new SurfaceTile(w-1,steps,false);
  for(let j=0;j<=steps;j++){
-  let s=s0+CHUNK*j/steps,c=centre(s);
+  let s=s0+CHUNK*j/steps,c=centre(s),widthHere=width(s),heightHere=rise(s);
   for(let i=0;i<w;i++){
-   let d=offsets[i],x=c+d,a=abs(d),widthHere=width(s);
+   let d=offsets[i],x=c+d,a=abs(d);
    let h=ground(s,d),bank=smooth(widthHere-1.45,widthHere+1.4,a+.85*noise(x*.87,s*.52)+.34*noise(x*3,s*3));
    if(s>416&&d>0)bank*=mix(1,.16,smooth(416,424,s)*smooth(443,437,s)*smooth(8,4,d));
    let moss=clamp(.64+.55*noise(x*.36,s*.33)+.26*noise(s*1.2,x*1.26));
-   let occ=clamp(.83+noise(x*.2,s*.27)*.15+.23*(h-rise(s)));
-   r.v([x,h,-s],up,d,s,[bank,moss,wet(s,d)],occ);
-   if(j&&i){let k=j*w+i;r.quad(k-w-1,k-w,k,k-1)}
+   let occ=clamp(.83+noise(x*.2,s*.27)*.15+.23*(h-heightHere));
+   r.point(x,h,-s,d,s,bank,moss,wet(s,d),occ);
   }
   if(split&&j%3===2)yield
  }
  if(split)yield;
- r.recalc();
- if(split)yield;
+
  for(let j of [0,steps]){
   let s=s0+CHUNK*j/steps;
   for(let i=0;i<w;i++){
-   let k=12*(j*w+i),x=r.a[k],d=offsets[i],e=max(.12,abs(d)*.027);
+   let k=12*(j*w+i),x=r.a[k],d=offsets[i],e=max(.088,abs(d)*.021);
    let nx=ground(s,d-e)-ground(s,d+e),nz=ground(s+e,x-centre(s+e))-ground(s-e,x-centre(s-e));
    let N=unit([nx,2*e,nz]);r.a[k+3]=N[0];r.a[k+4]=N[1];r.a[k+5]=N[2]
   }
  }
  if(split)yield;
- return groundPatches(r,w-1,steps)
+ yield* r.surface(split);
+ return yield* r.indexed(split)
 }
 // All instanced tree prototypes have a visible twisting buttress base, divergent roots and branches.
 function tube(mesh,path,radii,segments,col=[1,1,1],kind=0,scale=1,noisy=0,uvScale=1){
@@ -107,40 +106,111 @@ function tube(mesh,path,radii,segments,col=[1,1,1],kind=0,scale=1,noisy=0,uvScal
   }
  }
 }
-function treeProto(id){
- let R=rnd(3791+id*357),m=new MeshData(),nodes=[],radii=[],nr=id%2?34:26;
+// Smooth trunk taper and the side roots are displaced by the same height
+// field in the vertex shader. Independent accent meshes share their owner.
+function treeProto(id,accent){
+ let R=rnd(3791+id*357),S=rnd(8459+id*135),m=new MeshData(),nodes=[],radii=[],nr=id%2?54:48;
  let lean=R(-1.7,1.7),b=R(-1.35,1.35),ht=R(22,31);
  let loft=[[-1.7,1.38],[-.43,1.26],[.03,1.17],[.43,1.02],[1.2,.86],[2.5,.77],[4.6,.706],[7,.66],[9.3,.57],[11.4,.52],[14.8,.43],[17.3,.34],[20,.25],[23,.14],[27,.003]];
- for(let i=0;i<loft.length;i++){
-  let [y,r]=loft[i],t=y/27;
-  nodes.push([lean*t+.47*sin(5*t),y*ht/27,b*t+.3*sin(8*t)]);
-  radii.push(r*R(.973,1.03))
+ const center=t=>[lean*t+.47*sin(5*t),t*ht,b*t+.3*sin(8*t)];
+ for(let i=0;i<loft.length;i++)loft[i][1]*=R(.973,1.03);
+ for(let i=0;i<loft.length-1;i++){
+  let [y0,r0]=loft[i],[y1,r1]=loft[i+1],k=i<7?4:2;
+  let last=loft[max(0,i-1)],next=loft[min(loft.length-1,i+2)];
+  let t0=(r1-last[1])/(y1-last[0])*(y1-y0),t1=(next[1]-r0)/(next[0]-y0)*(y1-y0);
+  for(let j=0;j<k;j++){
+   let t=j/k,g=t*(1.-t),r=mix(r0,r1,t*t*(3.-2.*t))+g*((1.-t)*t0-t*t1);
+   nodes.push(center(mix(y0,y1,t)/27));
+   radii.push(r*(1.+.013*sin(i*2.8+t*2.8)))
+  }
  }
- tube(m,nodes,radii,nr,[R(.8,1.1),1,1],0,1,1.25,3.4);
+ nodes.push(center(1));radii.push(.003);
+ const shade=[R(.8,1.1),1,1];
+ tube(m,nodes,radii,nr,shade,0,1,.882,3.41);
  let count=8+id%3;
  for(let k=0;k<count;k++){
-  let a=TAU*(k+.24*R(-1,1))/count,l=R(1.52,3.07),h=R(.8,1.94),size=R(.25,.51),P=[],S=[];
-  for(let j=0;j<=9;j++){
-   let t=j/9,o=a+.132*sin(t*5+k),r=.54+t*l;
-   P.push([cos(o)*r,h*pow(1-t,4.3)-t*t*.966+.085*sin(6*t+k),sin(o)*r]);
-   S.push(size*(1.6-1.58*pow(t,.67)))
+  let a=TAU*(k+.24*R(-1,1))/count,l=R(1.52,3.07),h=R(.8,1.94),size=R(.25,.51),P=[],S0=[];
+  const root=t=>{
+   let angle=a+.132*sin(t*5+k),r=.514+t*l;
+   return [cos(angle)*r,h*pow(1.-t,3.812)-t*t*.801+.081*sin(6.*t+k),sin(angle)*r]
+  };
+  for(let j=0;j<=16;j++){
+   let t=j/16;P.push(root(t));S0.push(size*(1.58-1.551*pow(t,.73)))
   }
-  tube(m,P,S,11,[.95,1,1],0,1,.93,1.9)
+  tube(m,P,S0,15,[.95,1,1],0,1,.842,2.13);
+  let q=mad(root(.319),up,.053),D=[cos(a),0,sin(a)],B=cross(D,up);
+  for(let side of [-1,1]){
+   let dir=unit(mad(D,B,side*S(.537,1.67))),y=S(.713,1.66);
+   let path=[],rad=[];
+   for(let j=0;j<9;j++){
+    let t=j/8,p=mad(q,dir,t*y);
+    p=mad(p,up,.021*sin(8.*t+k)-.372*t*t);
+    path.push(mad(p,B,.081*sin(7.1*t)));rad.push(.172*(1.-.981*pow(t,.87)))
+   }
+   tube(m,path,rad,8,shade,0,1.44,.86,1.03);
+   if(k%3!==0){
+    let p=mad(path[2],up,.09),t=[S(.201,.318),S(.344,.451),.063];
+    ellipsoid(accent,p,[.281,.071,.217],t,43,I,15,7);
+    for(let j=0;j<8;j++){
+     let x=add(p,[S(-.164,.164),.026,S(-.164,.164)]),axis=mad(up,B,S(-.48,.47));
+     let v=mad(x,axis,S(.033,.107));
+     mast(accent,x,v,.007,t,43,4,.002);
+     ellipsoid(accent,v,[.011,.019,.012],mul(t,1.39),43,I,5,4)
+    }
+   }
+  }
  }
  for(let j=0;j<17;j++){
   let t=R(.25,.81),angle=(j*2.399+id),length=R(1,5.6)*(t<.43?.6:1);
-  let o=[lean*t+.47*sin(5*t),t*ht,b*t+.3*sin(8*t)],dir=[cos(angle),R(.14,.73),sin(angle)];
+  let o=center(t),dir=[cos(angle),R(.14,.73),sin(angle)];
   let p=mad(o,dir,length*.53),q=mad(o,dir,length);
   p[1]+=.71;q[1]+=R(.1,1.2);
   let rad=length*.053;
-  tube(m,[o,mad(o,dir,.4),p,q],[rad*1.62,rad*1.11,rad*.58,.018],7,[1,1,1],0,1,.41,1.5)
+  let middle=mad(vlerp(p,q,.41),up,-.133);
+  tube(m,[o,mad(o,dir,.4),p,middle,q],[rad*1.62,rad*1.11,rad*.58,rad*.33,.018],10,[1,1,1],0,1,.41,1.5);
+  const lateral=unit(cross(dir,up));
+  for(let l=0;l<3;l++){
+   let k=l%2?1:-1,pt=vlerp(p,q,l*.367),d=unit(mad(dir,lateral,k*1.07)),L=S(.621,1.64);
+   let v=mad(mad(pt,d,L),up,S(.15,.9)),mid=mad(vlerp(pt,v,.52),up,-.187);
+   tube(m,[pt,mid,v],[.079,.052,.006],6,shade,0,1,.51,1.3);
+   mast(m,mid,mad(mad(v,lateral,-k*.347),up,.149),.025,shade,0,4,.004)
+  }
+ }
+ // Longitudinal ridges follow the actual vertices instead of intersecting a
+ // cylinder. A shelf colony grows beneath a shaded knot on alternate trees.
+ let raw=m.a,at=(y,x)=>{
+  let k=12*(y*(nr+1)+x);
+  return [raw[k],raw[k+1],raw[k+2]]
+ };
+ for(let j=0;j<19;j++){
+  let row=floor(S(5,19)),u=floor(S(0,nr)),n=floor(S(3,10)),path=[],rad=[];
+  for(let k=0;k<=n;k++){
+   let x=at(row+k,u);
+   path.push(x);rad.push((.087+.031*sin(j))*pow(.014+sin(k/n*PI),.71))
+  }
+  tube(accent,path,rad,8,[.321,.236,.144],44,1,.698,1.783)
+ }
+ for(let j=0;j<6;j++){
+  let y=floor(S(9,24)),u=floor(S(0,nr)),origin=at(y,u);
+  const D=unit([origin[0],0,origin[2]]),B=cross(up,D),M=basis(B,up,D,origin);
+  const count=floor(S(2,5));
+  for(let i=0;i<count;i++){
+   let x=.117*sin(i*4.71+j*1.32),h=.127*i,w=S(.116,.261);
+   accent.grid(21,9,(u,v)=>{
+    let a=TAU*u,b=(v-.5)*PI,y=sin(b),k=cos(b),r=1.+.043*cos(7.*a+u);
+    let p=[x+cos(a)*k*w*r,h+.062*y+.029*k*sin(3.*a),.104+sin(a)*k*w*r*.861];
+    let n=unit([cos(a)*k,y*2.72,sin(a)*k]);
+    let c=vlerp([.713,.603,.392],[.372,.168,.071],smooth(-.43,.91,y));
+    accent.v(vec(M,p),vec(M,n,0),u,v,c,45)
+   },true)
+  }
  }
  return m.recalc().pack()
 }
 function smallStone(id){
- let m=new MeshData(),R=rnd(id+68),w=5+id%4,h=4;
+ let m=new MeshData(),R=rnd(id+68),w=10+id%5,h=6;
  m.grid(w,h,(u,v)=>{
-  let a=u*TAU,k=(v-.5)*PI,n=[cos(a)*cos(k),sin(k),sin(a)*cos(k)],r=1+.08*cos(5*a+2*k)+.24*sin(2*a-k)*cos(k);
+  let a=u*TAU,k=(v-.5)*PI,n=[cos(a)*cos(k),sin(k),sin(a)*cos(k)],r=1+.114*cos(5*a+2*k)+.216*sin(2*a-k)*cos(k)+.036*sin(8.*a+7.*k);
   m.v([n[0]*r,n[1]*.64*r,n[2]*1.2*r],n,u*.16+id*.061,v*.22,[1,1,1],0)
  },true);return m.recalc().pack()
 }
@@ -150,11 +220,13 @@ function grassClump(id){
  for(let i=0;i<(id?18:25);i++){
   let a=R(0,TAU),o=R(0,.35),base=[cos(a)*o,-.075,sin(a)*o];
   let h=R(.17,.47)*(id?.79:1),w=R(.008,.031),d=a+R(-1.9,1.9),s=R(.13,.62),tone=R(.73,1.2);
-  const dx=cos(d),dz=sin(d),col=[.40*tone,.5*tone,.12*tone];
-  for(let j=0;j<3;j++){
-   let t=j*.5,rw=w*(1-.978*t*t);
-   let p=add(base,[dx*h*t*t*s,h*t,dz*h*t*t*s]);
-   let n=unit([-dx,.13+s*t,-dz]);
+  const dx=cos(d),dz=sin(d),col=[.371*tone,.48*tone,.139*tone];
+  const curl=.43+.379*cos(4.61*i+id);
+  for(let j=0;j<=5;j++){
+   let t=j*.2,rw=w*(1-.978*t*t);
+   let reach=h*t*t*(s+curl*.49);
+   let p=add(base,[dx*reach,h*(t-.327*curl*t*t*t),dz*reach]);
+   let n=unit([-dx,.13+s*t+curl*t*t,-dz]);
    let k=m.v(mad(p,[dz,0,-dx],rw),n,0,t,mul(col,.33+.76*t),1);
    m.v(mad(p,[dz,0,-dx],-rw),n,1,t,mul(col,.4+.89*t),1);
    if(j)m.quad(k-2,k-1,k+1,k)
@@ -187,71 +259,147 @@ function ellipsoid(m,p,r,col,k=0,M=I,n=12,l=7){
   m.v(vec(M,x),vec(M,n,0),a,b,col,k)
  },true)
 }
+// Small woodland flowers. Petals curl, cup and overlap independently. Each
+// flower has its own receptacle, a calyx below it and pollen-bearing anthers.
 function blossom(id){
- let m=new MeshData(),R=rnd(561+id*59),h=R(.61,1.03),lean=R(.05,.29);
- let crown=[lean,h,0],petals=[5,8,6,7][id%4],rad=[.245,.175,.196,.148][id%4];
- let shade=[[1,.52,.61],[.99,.89,.65],[1,.46,.72],[.765,.649,.98]][id%4];
- let obs=transform(crown,R(0,TAU),R(-.52,.76),R(-.49,.48));
- tube(m,[zero,[lean*.38,h*.4,.07],[lean*.6,h*.82,0],crown],[.018,.016,.013,.012],5,[.23,.38,.09],5);
- for(let j=0;j<4;j++){
-  let a=j*2.402+id,o=[lean*j*.18,h*(.18+.115*j),.035];
-  m.grid(3,4,(u,t)=>{
-   let l=.225*t,b=(u-.5)*.175*pow(max(0,sin(PI*t)),.66);
-   let p=add(o,[cos(a)*l+sin(a)*b,.123*t-.15*t*t+abs(b)*.29,sin(a)*l-cos(a)*b]);
-   m.v(p,unit([.18*cos(a),1,.18*sin(a)]),u,t,[.33,.478,.115],12)
+ const m=new MeshData(),R=rnd(561+id*59),h=R(.539,.973),lean=R(.05,.279);
+ const spec=id%4,crown=[lean,h,0],petals=[5,14,8,6][spec],radius=[.112,.083,.099,.074][spec];
+ const tone=[[.979,.508,.592],[.982,.951,.831],[.932,.367,.576],[.719,.604,.917]][spec];
+ const stem=[.199,.338,.077],sepals=[.267,.427,.109];
+ const obs=transform(crown,R(0,TAU),R(-.396,.677),R(-.518,.428));
+ const shaft=t=>[lean*t*(.813+.187*t),-.076+(h+.076)*t,.069*sin(PI*t)*cos(t*3.4)];
+ let centreline=Array.from({length:10},(_,i)=>shaft(i/9));
+ tube(m,centreline,centreline.map((p,i)=>.009-.00047*i),7,stem,5);
+ for(let j=0;j<5;j++){
+  const a=j*2.401+spec,d=[cos(a),0,sin(a)],b=[-sin(a),0,cos(a)],o=shaft(.257+.117*j),l=R(.154,.268),s=R(.027,.057);
+  m.grid(4,7,(u,t)=>{
+   let x=2*u-1,r=x*s*pow(max(0,sin(PI*t)),.692)*(1.+.053*sin(t*29.));
+   let y=.116*t-.103*t*t+.29*abs(r)+.012*x*sin(t*5.7);
+   let p=mad(mad(mad(o,d,l*t),b,r),up,y);
+   m.v(p,unit(mad(mad(up,d,t-.569),b,-.524*x)),u,t,mul(sepals,.625+.43*t+.133*abs(x)),12)
   })
  }
+ ellipsoid(m,[0,-.008,0],[radius*.237,.021,radius*.241],stem,42,obs,12,6);
+ for(let j=0;j<5;j++){
+  let a=j*2.4,axis=[cos(a),0,sin(a)],b=cross(axis,up);
+  m.grid(2,4,(u,t)=>{
+   let p=mad(mul(axis,radius*.681*t),b,.014*(u*2-1)*sin(PI*t));p[1]=-.015+.017*t-.025*t*t;
+   m.v(vec(obs,p),vec(obs,unit(mad(up,b,.77*(.5-u))),0),u,t,sepals,12)
+  })
+ }
+ const core=spec===3?[.577,.379,.646]:spec===2?[.597,.167,.219]:[.937,.618,.18];
  for(let j=0;j<petals;j++){
-  let a=(j+R(-.062,.062))*TAU/petals,r=rad*R(.89,1.08),tilt=R(.09,.45),w=R(.45,.64)*6/petals;
-  m.grid(4,5,(u,v)=>{
-   let r0=r*(.04+.96*v),b=(u-.5)*w*2*r*pow(max(.001,sin(PI*pow(v,1.76))),.59);
-   let p=[cos(a)*r0+sin(a)*b,(tilt*r0+.029*sin(v*PI)-.046*v*v+.036*(2*u-1)**2*v),sin(a)*r0-cos(a)*b];
-   let n=unit([-.39*cos(a)+sin(a)*(.5-u),1,-.39*sin(a)-cos(a)*(.5-u)]);
-   m.v(vec(obs,p),vec(obs,n,0),u,v,vlerp([1,.62,.12],shade,smooth(0,.58,v)),2)
+  const phi=(j+R(-.077,.077))*TAU/petals,r=radius*R(.869,1.083);
+  const d=[cos(phi),0,sin(phi)],b=[-sin(phi),0,cos(phi)];
+  const w=[.688,.231,.455,.542][spec]*r*R(.867,1.072);
+  const lift=R(.232,.527),fold=R(.197,.403),bank=R(-.23,.236),wave=R(-2.4,1.74),notch=spec===1?.026:R(.076,.176);
+  const tone0=mul(tone,R(.931,1.024));
+  const shape=(x,t)=>{
+   const radial=t*(1.-notch*exp(-x*x*23.)*t*t);
+   const l=r*(.044+.956*radial);
+   const lateral=x*w*pow(max(.0001,sin(PI*pow(t,spec===1?1.073:1.413))),.54);
+   let y=lift*l+r*(.244*sin(t*PI)-.367*t*t+fold*(x*x-.19)*t+bank*x*t);
+   y+=r*(.029*t*sin(8.24*x+wave)+.043*t*t*sin(13.94*x+2.*t+wave));
+   return mad(mad(mul(d,l),b,lateral),up,y)
+  };
+  m.grid(spec===1?5:8,9,(u,v)=>{
+   const x=u*2-1,p=shape(x,v),du=sub(shape(x+.018,v),shape(x-.018,v));
+   let dv=sub(shape(x,min(1,v+.013)),shape(x,max(0,v-.013)));
+   let n=unit(cross(du,dv));if(n[1]<0)n=mul(n,-1);
+   let edge=abs(x)**2*v;
+   let color=vlerp(core,tone0,smooth(.021,.671,v));
+   color=vlerp(color,white,.091*edge+.119*v*v);
+   m.v(vec(obs,p),vec(obs,n,0),u,v,mul(color,.78+.21*smooth(.056,.494,v)),2)
   })
  }
- ellipsoid(m,[0,.019,0],[rad*.265,.044,rad*.265],[1,.64,.085],3,obs,9,5);
- for(let j=0;j<11;j++){
-  let a=j*2.391,d=.014+.0025*j;
-  ellipsoid(m,[cos(a)*d,.067-d*.45,sin(a)*d],[.008,.012,.008],[1,.85,.37],3,obs,4,3)
+ const d=radius*(spec===1?.249:.19),y=radius*.258;
+ ellipsoid(m,[0,.009,0],[d,y*.62,d],[.913,.529,.089],3,obs,16,8);
+ for(let j=0;j<(spec===1?32:21);j++){
+  let a=j*2.39996,rr=sqrt((j+.5)/(spec===1?32:21))*d;
+  let p=[cos(a)*rr,.006,sin(a)*rr],height=.011+y*(.51+.391*(1.-rr/d));
+  const tip=[p[0]*1.19,height+R(-.002,.003),p[2]*1.19];
+  mast(m,vec(obs,p),vec(obs,tip),.00139,[.961,.651,.164],3,4,.00091);
+  ellipsoid(m,tip,[.0038,.0044,.0033],j%3?[1,.809,.317]:[.812,.417,.016],3,obs,5,3)
  }
  return m.pack()
 }
+// Umbrella caps use a continuous radial section, so the corrugations under
+// the cap and the scales on top meet the actual undulating surface.
 function parasol(id){
- let m=new MeshData(),R=rnd(817+id*35),h=R(.65,1.25),r=R(.36,.7),lean=R(-.27,.22);
+ const m=new MeshData(),R=rnd(817+id*35),h=R(.341,.612),r=R(.137,.273),lean=R(-.112,.127);
+ const stem=[.804,.72,.526],gill=[.914,.804,.622];
  let path=[],rad=[];
- for(let i=0;i<=8;i++){
-  let t=i/8;
-  path.push([lean*t*t,.025+h*t-.13, .05*sin(t*PI)]);
-  rad.push((.081+.082*exp(-t*12)+.027*sin(PI*t*1.6))*(id===0?1.27:1))
+ for(let i=0;i<=14;i++){
+  let t=i/14;
+  path.push([lean*t*t,-.122+h*t,.028*sin(t*PI)]);
+  rad.push((.037+.038*exp(-t*12)+.014*sin(PI*t*1.6))*(id===0?1.27:1))
  }
- tube(m,path,rad,12,[.87,.79,.62],5,1,.35);
- let axis=transform([lean,h-.15,0],R(0,6.3),R(-.16,.18),R(-.19,.17));
- let cap=[[.897,.43,.193],[.921,.79,.536],[.855,.295,.131],[.767,.482,.255]][id];
- let profile=[[.01,-.06],[.35,-.074],[.91,-.046],[1,0],[.985,.041],[.818,.21],[.67,.337],[.47,.452],[.25,.531],[.02,.544],[.001,.542]];
- let ratio=R(.75,1.62);
- m.grid(32,profile.length-1,(u,v,i,j)=>{
-  let a=TAU*u,rr=r*profile[j][0]*(1+.017*sin(7*a+id)+.021*cos(5*a)),yy=profile[j][1]*r*ratio;
-  let p=[cos(a)*rr,yy+rr*.037*sin(4*a),sin(a)*rr],n=unit([cos(a)*rr,j<3?-.42:j===3?0:.62-rr*.74,sin(a)*rr]);
-  let col=j<4?[.96,.849,.669]:vlerp(cap,[.61,.31,.12],(j-4)*.032);
-  m.v(vec(axis,p),vec(axis,n,0),u,v,col,4)
- },true);
- if(id%2===0)for(let j=0;j<21;j++){
-  let w=R(0,TAU),d=R(.18,.9),l=r*d,rr=R(.018,.052);
-  ellipsoid(m,[cos(w)*l,r*ratio*(.537-.61*d*d)+l*.03*sin(4*w),sin(w)*l],[rr,.013,rr],[.955,.86,.618],4,axis,6,3)
+ tube(m,path,rad,20,stem,42,1,.564);
+ const axis=transform([lean,h-.131,0],R(0,6.3),R(-.136,.151),R(-.171,.166));
+ const cap=[[.846,.373,.157],[.879,.733,.489],[.817,.265,.101],[.687,.417,.232]][id];
+ const ratio=R(.683,1.271),yaw=R(0,6.);
+ const pt=(a,q,under=false)=>{
+  const rr=r*q*(1.+.029*sin(7.*a+id)+.024*cos(5.*a)+q*.019*sin(13.*a));
+  const y=under?-.078*(1.-q*q)-.073*sin(q*PI):.557*ratio*pow(max(0,1.-q*q),.681);
+  const curl=q*(.041*sin(a*4.+yaw)+.027*cos(a*9.-1.43*q)+.008*sin(a*27.));
+  return [cos(a)*rr,(y+curl)*r,sin(a)*rr]
+ };
+ for(let j=0;j<2;j++){
+  const under=!!j;
+  m.grid(64,under?7:15,(u,v)=>{
+   const a=TAU*u,q=.0007+.9993*sin(PI*v*.5);
+   const p=pt(a,q,under),dq=sub(pt(a,min(1,q+.008),under),pt(a,max(.0001,q-.008),under));
+   let n=unit(cross(sub(pt(a+.013,q,under),pt(a-.013,q,under)),dq));
+   if(under)n=mul(n,-1);
+   let c=under?mul(gill,.491+.459*q):vlerp(cap,gill,.517*smooth(.91,1.,q));
+   if(!under)c=mul(c,.75+.253*q+.049*sin(9.*q+15.*a));
+   m.v(vec(axis,p),vec(axis,n,0),u,q,c,4)
+  },under)
+ }
+ for(let i=0;i<61;i++){
+  let a=TAU*i/61,root=i%2?.289:.536;
+  m.grid(1,6,(u,v)=>{
+   let q=mix(root,.962,v),phi=a+.065*v,delta=sin(PI*v);
+   let p=pt(phi,q,true);
+   p[1]-=r*.083*delta*u;
+   let n=unit([sin(phi),-.232,-cos(phi)]);
+   m.v(vec(axis,p),vec(axis,n,0),v,u,mul(gill,.57+.221*u+.215*v),5)
+  })
+ }
+ if(id%2===0)for(let j=0;j<39;j++){
+  const a=j*2.4,q=sqrt((j+.5)/39)*.931,p=pt(a,q),l=r*R(.042,.102);
+  ellipsoid(m,p,[l,.009,l*.864],mul(gill,R(.961,1.159)),4,axis,7,4)
  }
  return m.pack()
 }
 function broadLeaf(id){
- let m=new MeshData(),R=rnd(673+id*49);
+ const m=new MeshData(),R=rnd(673+id*49),S=rnd(1361+id*7381);
+ const shore=MAP===COAST;
  for(let i=0;i<9;i++){
-  let a=i*2.4+R(-.22,.21),l=R(.45,.95),e=R(.27,.83),d=R(.09,.17);
-  let shade=[R(.26,.42),R(.41,.59),R(.107,.19)];
-  m.grid(6,9,(u,t)=>{
-   let s=u*2-1,r=pow(max(.001,sin(PI*t)),.71),w=s*d*r,B=l*t;
-   let h=e*sin(t*1.98)+abs(w)*.45+sin(t*51)*w*.045;
-   let n=unit([-.71*cos(a)*cos(t*2)+s*sin(a)*.53,1,-.71*sin(a)*cos(t*2)-s*cos(a)*.53]);
-   m.v([cos(a)*B+sin(a)*w,h,sin(a)*B-cos(a)*w],n,u,t,mul(shade,(1+.16*(1-abs(s)))*(.46+.63*t)),12)
+  const a=i*2.4+R(-.22,.21),l=R(.45,.95),e=R(.27,.83),d=R(.09,.17);
+  const shade=[R(.26,.42),R(.41,.59),R(.107,.19)];
+  const length=l*S(.87,1.16),bend=S(1.863,2.66),reach=S(.06,.115),sway=S(-.14,.14),phase=S(0,TAU);
+  const th=S(-.29,.28),strength=S(.51,1.409),gain=S(.86,1.045),color=shore?[shade[0]*.95,shade[1],shade[2]*1.283]:[shade[0]*.936,shade[1],shade[2]*1.07];
+  // Sample the same cambered blade for the surface and its derivatives.
+  // Split once more on either side of the midrib. Dried margins roll over.
+  const point=(s,t)=>{
+   const mid=pow(max(.0004,sin(PI*t)),shore?.589:.724);
+   const edge=abs(s),scallop=1+edge*edge*(.037*sin(28.74*t+phase)+.023*cos(51.4*t+phase));
+   const w=s*d*mid*scallop*(1+.094*sin(t*7+phase));
+   const curl=sin(t*5.27+phase)*.363+th;
+   const offset=w+sway*mid*t;
+   const distance=length*t*(.933+.093*t)-.129*edge*w*w/d;
+   let height=e*sin(t*bend)+reach*t;
+   height+=abs(w)*(.357+.094*cos(13*t))+.0072*mid*exp(-s*s*143);
+   height+=w*curl+mid*edge*edge*strength*(.0091*sin(28*t+phase)+.00421*sin(55*t+phase)-.019*edge);
+   height-=t*t*t*t*.067*strength;
+   return [cos(a)*distance+sin(a)*offset,height,sin(a)*distance-cos(a)*offset]
+  };
+  m.grid(10,23,(u,t)=>{
+   const j=round(u*10),s=[-1,-.83,-.52,-.223,-.055,0,.055,.223,.52,.83,1][j];
+   const normal=unit(cross(sub(point(s,min(1,t+.008)),point(s,max(0,t-.008))),sub(point(s+.054,t),point(s-.054,t))));
+   const tone=(1+.107*(1-abs(s)))*(.381+.687*t)*gain;
+   m.v(point(s,t),normal,.5+.5*s,t,mul(color,tone),12)
   })
  }
  return m.pack()
@@ -262,19 +410,28 @@ function canopy(id,detail=0){
   let a=R(0,TAU),h=R(-.88,.9),d=R(.13,1),o=[cos(a)*d,h*.51,sin(a)*d],size=R(.185,.439)*(detail?1.3:1);
   let dir=unit([cos(a),R(-1.23,1.23),sin(a)]),side=unit(cross(dir,unit([R(-.8,.8),1,R(-.85,.85)])));
   let normal=unit(mad(cross(side,dir),up,.65)),shade=R(.71,1.19)*(.77+.21*h);
-  m.grid(1,2,(u,t)=>{
-   let p=mad(mad(o,dir,(t-.15)*size*1.57),side,(u-.5)*size*.86);p[1]+=.097*sin(PI*t);
-   m.v(p,normal,.529+u*.329,.65-.634*t,[shade,shade,shade],t)
+  m.grid(2,3,(u,t)=>{
+   let p=mad(mad(o,dir,(t-.15)*size*1.57),side,(u-.5)*size*.86);p[1]+=.097*sin(PI*t)-.148*abs(u-.5)*size;
+   m.v(p,unit(mad(mad(normal,side,(u-.5)*.38),dir,-.131*cos(PI*t))),.529+u*.329,.65-.634*t,[shade,shade,shade],t)
   })
  }
  return m.pack()
 }
 function litterLeaf(id){
- let m=new MeshData(),a=id*.72;
- m.grid(3,6,(u,t)=>{
-  let w=(u-.5)*.46*pow(max(.001,sin(t*PI)),.74),h=.075*sin(t*PI)+.09*abs(w)+.024*sin(t*6+a);
-  m.v([w,h,-.85*(t-.5)],unit([(.5-u)*.38,1,.32*cos(t*PI)]),u,t,[.71,.358,.079],12)
+ const m=new MeshData(),a=id*.72,R=rnd(635+id*12);
+ let tint=[[.598,.321,.089],[.766,.46,.071],[.574,.214,.051],[.334,.358,.066]][id%4];
+ const arc=(x,t)=>{
+  const radius=.184*pow(max(.001,sin(t*PI)),.781)*(1.+.073*cos(27.*t+a)+.092*sin(t*51.+a));
+  const w=x*radius,h=.053*sin(t*PI)+.15*abs(w)+.027*sin(t*6+a)+x*x*.034*cos(PI*t*4.+a);
+  return [w+.018*cos(t*7+a),h,-.836*(t-.5)]
+ };
+ m.grid(4,9,(u,t)=>{
+  let x=2*u-1,n=unit(cross(sub(arc(x+.02,t),arc(x-.02,t)),sub(arc(x,t+.01),arc(x,t-.01))));
+  let col=mul(tint,.709+.182*abs(x)+R(.0,.147));
+  m.v(arc(x,t),n,u,t,col,12)
  });
+ const nodes=[-.096,0,.29,.58,.794,.981].map(t=>mad(arc(0,t),up,.009));
+ tube(m,nodes,[.014,.013,.009,.007,.004,.002],4,[.562,.303,.105],12);
  return m.pack()
 }
 function twigs(){

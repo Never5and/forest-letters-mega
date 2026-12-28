@@ -80,6 +80,17 @@ class Devices{
   if(!on){this.keys.delete(k);return}
   if(e.altKey||e.metaKey||e.ctrlKey)return;
   if(k==='Tab')return;
+  if((g.state==='done'||g.state==='reading'||g.state==='album')){
+   if(k==='Escape'){e.preventDefault();if(!e.repeat)g.escape();return}
+   if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON'&&(k==='Enter'||k==='Space'))return;
+   if(e.repeat)return;
+   if(k==='KeyM')g.soundToggle();
+   if(k==='KeyF')fullscreen();
+   if(k==='Space'&&g.state!=='album'){e.preventDefault();g.mail.toggle()}
+   if(k==='Enter'&&g.state==='done')g.start(g.lastAuto);
+   return
+  }
+  if(k==='KeyB'&&g.state==='home'&&!e.repeat){g.mail.archive();return}
   if(k==='Escape'){e.preventDefault();if(!e.repeat)g.escape();return}
   if(e.target.tagName==='INPUT'&&['prefs','photo'].includes(g.state)&&!(k==='Space'&&g.state==='photo')&&['Space','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Enter'].includes(k))return;
   if(e.target.tagName==='BUTTON'&&(k==='Enter'||k==='Space')&&e.target.matches(':focus-visible'))return;
@@ -119,8 +130,10 @@ class Devices{
   if(g.state==='home'&&(left||right))g.selectRide((g.route+(left?3:1))%4,g.model);
   if(g.state==='home'&&(lb||rb))g.selectRide(g.route,(g.model+(lb?2:1))%3);
   if(pressed(0)){if(g.state==='home'||g.state==='done')g.start(false);else if(g.state==='pause')g.escape()}
-  if(pressed(1)&&['pause','prefs','photo'].includes(g.state))g.escape();
-  if(pressed(3)&&g.state==='drive')g.nextLens();if(pressed(2)&&g.state==='drive')g.switchCruise();
+  if(pressed(1)&&['pause','prefs','photo','album','reading','done'].includes(g.state))g.escape();
+  const topAction=pressed(3);
+  if(topAction&&['done','reading'].includes(g.state))g.mail.toggle();
+  if(topAction&&g.state==='drive')g.nextLens();if(pressed(2)&&g.state==='drive')g.switchCruise();
   let stick=pad.axes[0]||0;
   if(abs(stick)>.14)control.steer=clamp((abs(stick)-.14)/.86)*sign(stick);
   if(pad.buttons[14]?.pressed||pad.buttons[15]?.pressed)control.steer=pad.buttons[14].pressed?-1:1;
@@ -175,7 +188,7 @@ function bindInterface(game){
  window.addEventListener('resize',()=>{setDisplay(game);if(game.renderer&&game.loaded){game.renderer.fit();game.dirty=true}});
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&game.state==='drive')game.pause();
-  game.audio?.visibility()
+  game.audio?.visibility();game.mail?.visibility()
  });
  if(!document.fullscreenEnabled)$('expand').hidden=true;
  game.setSoundIcon()

@@ -166,7 +166,7 @@ class Lens{
  drag(x,y){this.orbitX+=x;this.orbitY=clamp(this.orbitY+y,-47,53);this.wait=2.7}
  zoomBy(k){this.zoom=clamp(this.zoom*k,.634,1.65);this.wait=3.5}
  view(game,dt,aspect){
-  let c=game.car,z=c.s,time=game.time,photo=game.state==='photo',home=game.state==='home'||game.state==='load'||game.state==='prefs'&&game.menuFrom==='home';
+  let c=game.car,z=c.s,time=game.time,photo=game.state==='photo',home=game.state==='home'||game.state==='load'||game.state==='album'||game.state==='reading'||game.state==='prefs'&&game.menuFrom==='home';
   let narrow=aspect<1.05,superWide=aspect>2.7;
   let speed=abs(c.v),auto=game.cruise,at=game.state==='arrive'||game.state==='done';
   let direction=roadAngle(clamp(z-4,0,END));
@@ -282,7 +282,7 @@ class Lens{
   let lift=home?0:this.lift-c.p[1];
   let eye=add(cam.p,[0,lift,0]),aim=add(cam.look,[0,lift,0]);
   if(!home||abs(clearance-eye[1])<1.5)eye[1]=max(clearance,eye[1]);
-  if(MAP===NIGHT)eye[0]=clamp(eye[0],centre(-eye[2])-5.243,centre(-eye[2])+5.243);
+  // Trackside camera clearance is applied at render time, after traffic moves.
   cam=viewScene(eye,aim,cam.angle,aspect,151);
   cam.focusZ=dot(sub(add(c.p,[0,.95,0]),cam.p),cam.dir)+(photo?this.refocus||0:at?1.64:0);
   cam.aperture=aperture*game.dof;cam.tilt=tilt;cam.exposure=game.exposure;

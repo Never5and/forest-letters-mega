@@ -35,12 +35,26 @@ class Pipeline{
  }
  each(o){for(let key in o)this.set(key,o[key]);return this}
 }
+const surfacePatterns=new WeakMap();
 class Geometry{
  constructor(g,data,instances=null){
   this.g=g;this.vao=g.createVertexArray();
   g.bindVertexArray(this.vao);this.count=data.i.length;
   this.type=data.i.BYTES_PER_ELEMENT===4?g.UNSIGNED_INT:g.UNSIGNED_SHORT;
-  this.v=g.createBuffer();this.e=g.createBuffer();
+  this.v=g.createBuffer();
+  const key=this.pattern=data.pattern;
+  let upload=true;
+  if(key){
+   let entries=surfacePatterns.get(g);
+   if(!entries){entries=new Map();surfacePatterns.set(g,entries)}
+   let cached=entries.get(key);
+   if(cached){
+    if(cached.count!==this.count||cached.type!==this.type)throw Error('Surface pattern mismatch');
+    this.e=cached.e;cached.refs++;upload=false
+   }else{
+    this.e=g.createBuffer();entries.set(key,{e:this.e,count:this.count,type:this.type,refs:1})
+   }
+  }else this.e=g.createBuffer();
   g.bindBuffer(g.ARRAY_BUFFER,this.v);g.bufferData(g.ARRAY_BUFFER,data.a,g.STATIC_DRAW);
   this.attrib=data.attrib;
   if(data.starts)this.patches={starts:data.starts,boxes:data.boxes,counts:new Int32Array(data.starts.length),offsets:new Int32Array(data.starts.length),size:data.i.BYTES_PER_ELEMENT};
@@ -56,10 +70,12 @@ class Geometry{
     g.enableVertexAttribArray(a);g.vertexAttribPointer(a,n,type,norm,16,off+base*16)
     }
    }
+  }else if(data.planeXZ){
+   g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,8,0)
   }else for(let [a,n,off] of [[0,3,0],[1,3,12],[2,2,24],[3,4,32]]){
    g.enableVertexAttribArray(a);g.vertexAttribPointer(a,n,g.FLOAT,false,48,off)
   }
-  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,this.e);g.bufferData(g.ELEMENT_ARRAY_BUFFER,data.i,g.STATIC_DRAW);
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,this.e);if(upload)g.bufferData(g.ELEMENT_ARRAY_BUFFER,data.i,g.STATIC_DRAW);
   if(instances){
    this.inst=g.createBuffer();this.list=instances;
    this.buf=mat(max(12,instances.length*12));this.live=0;
@@ -88,11 +104,20 @@ class Geometry{
  }
  drop(){
   const g=this.g;
-  g.deleteBuffer(this.v);g.deleteBuffer(this.e);if(this.inst)g.deleteBuffer(this.inst);
+  g.deleteBuffer(this.v);
+  if(this.pattern){
+   let entries=surfacePatterns.get(g);
+   if(--entries.get(this.pattern).refs===0){g.deleteBuffer(this.e);entries.delete(this.pattern)}
+  }else g.deleteBuffer(this.e);
+  if(this.inst)g.deleteBuffer(this.inst);
   if(this.spans)for(let j=1;j<this.spans.length;j++)g.deleteVertexArray(this.spans[j][0]);
   g.deleteVertexArray(this.vao)
  }
 }
+// Heights, longitudinal centres and half widths in metres from the vehicle
+// packs; the fourth component describes the bulb clusters near the ends.
+const REAR_LED=[[1.109,2.594,.778,.39],[1.054,2.319,.835,.36],[1.164,2.502,.805,.37]];
+const FRONT_LED=[[1.075,-2.228,.776,.92],[1.063,-1.776,.782,1.08],[1.05,-2.232,.856,1.07]];
 class Forest{
  constructor(canvas,gl,quality){
   this.canvas=canvas;this.g=gl;
@@ -105,6 +130,7 @@ class Forest{
   this.draws=0;this.tris=0;
  }
  topography(){
+  if(MAP===COAST)return shoreAtlas(this);
   const g=this.g,W=288,H=1136,field=mat(W*H);
   for(let j=0;j<H;j++){
    let s=j*.5-68,x=centre(s);
@@ -161,12 +187,21 @@ class Forest{
   g.deleteFramebuffer(q.f);delete this.buffers[key]
  }
  multisample(w,h){
-  const g=this.g,old=this.ms;
-  if(old){g.deleteFramebuffer(old.f);g.deleteRenderbuffer(old.c);g.deleteRenderbuffer(old.z)}
-  this.ms=null;if(this.temporal||this.quality!==2||w*h>3900000&&(!this.nativeCapture||w*h>6100000))return;
+  this.dropSamples(this.ms);this.ms=null;
+  if(this.photoSampling||this.temporal||this.quality!==2||w*h>3900000&&(!this.nativeCapture||w*h>6100000))return;
+  this.ms=this.sampleLayer(w,h)
+ }
+ dropSamples(old){
+  if(!old)return;
+  const g=this.g;
+  g.deleteFramebuffer(old.f);g.deleteRenderbuffer(old.c);g.deleteRenderbuffer(old.z)
+ }
+ sampleLayer(w,h){
+  const g=this.g;
+  let target=null;
   let format=this.hdr?g.RGBA16F:g.RGBA8;
   let samples=g.getInternalformatParameter(g.RENDERBUFFER,format,g.SAMPLES);
-  if(!samples.includes(4))return;
+  if(!samples.includes(4)||!g.getInternalformatParameter(g.RENDERBUFFER,g.DEPTH_COMPONENT24,g.SAMPLES).includes(4))return null;
   let f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);
   function attach(id,k){
    let r=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,r);
@@ -174,16 +209,28 @@ class Forest{
    g.framebufferRenderbuffer(g.FRAMEBUFFER,id,g.RENDERBUFFER,r);return r
   }
   let c=attach(g.COLOR_ATTACHMENT0,format),z=attach(g.DEPTH_ATTACHMENT,g.DEPTH_COMPONENT24);
-  if(g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE)this.ms={f,c,z,w,h};
+  if(g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE)target={f,c,z,w,h,samples:4};
   else{g.deleteFramebuffer(f);g.deleteRenderbuffer(c);g.deleteRenderbuffer(z)}
-  g.bindFramebuffer(g.FRAMEBUFFER,null)
+  g.bindFramebuffer(g.FRAMEBUFFER,null);return target
  }
  newLight(){
   const g=this.g,level=this.quality,N=[1024,1536,2048][level],M=[1024,1536,2048][level];
   this.target('near',N,N,2);this.target('far',M,M,2);
   this.target('work',N,N,2);this.target('carDepth',[384,512,768][level],[384,512,768][level],2);this.baking=null;
   this.texels=[1.33/N,1.02/M];
-  let size=[80,128,192][level];let cube=this.target('cube',size,size,1);
+  this.prepareCube();
+  this.farCentre=[1e6,0,0];this.probeCentre=[1e6,0,0];this.prevSun=0;this.frame=0;
+ }
+ prepareCube(){
+  const g=this.g,level=this.quality;
+  const size=(MAP===NIGHT?(this.eco?[96,160,224]:[128,192,320]):[96,160,224])[level];
+  const city=MAP===NIGHT;
+  if(this.buffers.cube?.w===size&&this.cityProbe===city)return;
+  this.cityProbe=city;this.probeJob=null;this.readyCube=false;
+  this.dropSamples(this.glassMS);this.glassMS=city&&level>0?this.sampleLayer(size,size):null;
+  this.release('cubeOld');this.release('cubeNext');
+  for(const key of city?['cube']:['cube','cubeOld','cubeNext']){
+  let cube=this.target(key,size,size,1);
   g.deleteTexture(cube.c);cube.c=g.createTexture();
   g.bindTexture(g.TEXTURE_CUBE_MAP,cube.c);
   g.texStorage2D(g.TEXTURE_CUBE_MAP,1+floor(Math.log2(size)),this.hdr?g.RGBA16F:g.RGBA8,size,size);
@@ -191,15 +238,18 @@ class Forest{
   g.texParameteri(g.TEXTURE_CUBE_MAP,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
   g.texParameteri(g.TEXTURE_CUBE_MAP,g.TEXTURE_MAG_FILTER,g.LINEAR);
   g.texParameteri(g.TEXTURE_CUBE_MAP,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
-  this.farCentre=[1e6,0,0];this.probeCentre=[1e6,0,0];this.prevSun=0;this.frame=0;
+  }
  }
  fit(fixedW=0,fixedH=0){
   let w=fixedW||innerWidth,h=fixedH||innerHeight,q=this.quality;
+  if(this.buffers.near)this.prepareCube();
   let scale=fixedW?1:min([1,1.25,1.75][q],devicePixelRatio,sqrt([930000,1850000,3456000][q]/(w*h)));
   scale*=fixedW?1:this.scaleFactor||1;
   w=max(4,round(w*scale/2)*2);h=max(4,round(h*scale/2)*2);
   const temporal=!!(this.eco&&q>0&&!this.nativeCapture);
-  if(w===this.width&&h===this.height&&temporal===this.temporal)return;
+  const sampling=this.captureSamples>1;
+  if(w===this.width&&h===this.height&&temporal===this.temporal&&this.photoSampling===sampling)return;
+  this.photoSampling=sampling;
   this.temporal=temporal;
   this.canvas.width=this.width=w;this.canvas.height=this.height=h;
   this.target('frame',w,h,1);
@@ -271,13 +321,14 @@ class Forest{
   let P=this.P.plants;
   const masked=pass===0&&!!this.ms;
   if(masked)g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
-  this.bind(13,this.T.heights||this.T.noise);P.use().each(this.shared).each({maskEdges:masked?1:0,elevation:13,VP,observer:C,pass,albedo:5,nMap:6,moss:7,mossN:8});
+  this.bind(13,this.T.heights||this.T.noise);P.use().each(this.shared).each({maskEdges:masked?1:!pass&&this.photoSampling?2:0,elevation:13,VP,observer:C,pass,albedo:5,nMap:6,moss:7,mossN:8,crystals:9,flakeN:10});
+  this.bind(9,this.T.powder||this.T.noise);this.bind(10,this.T.powdern||this.T.noise);
   this.bind(7,this.T.velvet||this.T.noise);this.bind(8,this.T.needles||this.T.velvetn||this.T.noise);
   let prev='',kind=-1;
   let guide=C;
   for(let o of this.objects){
    let mesh=o.geo,k=o.kind,name=o.name,rad=o.r;
-   if(pass===1&&name==='iceLake')continue;
+   if(pass===1&&name==='iceLake'||pass&&o.closeLayer)continue;
    if(ref&&(o.dist<40||k===1||k===2))continue;
    if(pass===1&&(o.dist<25||o.atlas==='shrub'||o.atlas==='root'))continue;
    let dist=o.dist*([.72,.88,1][quality]);
@@ -348,6 +399,7 @@ class Forest{
     prev=o.atlas
    }
    if(kind!==k){P.set('kind',k);kind=k}
+   if(o.closeLayer)this.detailTriangles+=mesh.count/3*n;
    mesh.setInstances(r,n);this.solid(mesh,n)
   }
   if(masked)g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)
@@ -380,7 +432,7 @@ class Forest{
   this.bind(0,T[this.skyKey]);this.bind(1,B.near.z);this.bind(2,B.far.z);this.bind(3,T.noise);
   this.bind(4,pass===1?T.noise:B.mirror.c);
   this.bind(14,pass===2?null:B.cube.c,true);
-  (MAP?this.P.weatherSky:this.P.sky).use().each(this.shared).each(this.depths(cam));this.screen();
+  (MAP?this.P.weatherSky:this.P.sky).use().each(this.shared).each(this.depths(cam)).set('skyAlpha',pass===2?0:1);this.screen();
   g.enable(g.DEPTH_TEST);
   if(pass!==1)this.drawLand(cam,pass,cam.m);
   this.drawForest(cam,pass,cam.m);
@@ -391,41 +443,107 @@ class Forest{
    g.vertexAttrib4f(4,0,0,0,0);g.vertexAttrib4f(5,1,1,1,0);g.vertexAttrib4f(6,1,1,1,0);
    this.solid(this.water)
   }
-  if(pass!==2)this.drawCar(cam,pass,cam.m);
+  if(pass!==2){
+   const before=this.tris;
+   this.drawCar(cam,pass,cam.m);
+   if(!pass)this.carTriangles=this.tris-before
+  }
   if(pass===0){this.effects.draw(cam,this.vehicle,this.shared);this.weather?.draw(cam,this.vehicle,this.shared)}
+ }
+ // Previous rigid pose for a surface-space shutter. Never use stale motion
+ // after cuts, rewinds, respawn, route changes or a high-resolution photograph.
+ reflectionMotion(cam,tick){
+  const a=this.lastReflection,body=this.vehicle.body;
+  const dt=tick-(a?.tick||0);
+  const valid=this.frame>0&&a&&a.map===MAP&&a.light===this.prevSun&&dt>0&&dt<.079&&
+   len(sub(a.eye,cam.p))<2.35&&len(sub(this.focus,a.pos))<1.08&&dot(a.dir,cam.dir)>.965;
+  const live=valid&&(!this.nativeCapture||this.keepFilm);
+  this.frameSeconds=valid?mix(this.frameSeconds||1/60,clamp(dt,.008,.04),.11):1/60;
+  this.shared.oldBody=live?mm(a.body,this.vehicle.inv):I;
+  this.shared.oldView=live?[...a.eye,clamp(.00663/dt,.11,.402)]:[...cam.p,0];
+  this.shared.shutterLimit=4.63/this.buffers.cube.w;
+  // Camera jitter is intentionally absent from these matrices.
+  this.lastReflection=this.nativeCapture&&!this.keepFilm?null:{tick,body:body.slice(),pos:this.focus.slice(),eye:cam.p.slice(),dir:cam.dir.slice(),map:MAP,light:this.prevSun}
  }
  cubeProbe(force){
   const g=this.g,B=this.buffers;
-  let reset=len(sub(this.focus,this.probeCentre))>14||force;
-  if(!reset&&(this.quality===0||this.frame%(this.eco?3:2)!==0||len(sub(this.focus,this.probeCentre))<.4))return;
-  const dirs=[right,[-1,0,0],up,[0,-1,0],[0,0,1],forward];
-  let p=add(this.focus,[0,1.48,0]),t=0;
-  for(let j=0;j<(reset?6:1);j++){
-   let id=reset?j:this.phase++%6;
-   this.output(B.cube);
-   g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_CUBE_MAP_POSITIVE_X+id,B.cube.c,0);
-   let cam=viewScene(p,add(p,dirs[id]),PI/2,1,70,id===2?[0,0,1]:id===3?forward:[0,-1,0]);
-   this.world(cam,2,B.cube);
-   if(id===5)this.probeCentre=[...this.focus]
+  if(MAP===NIGHT){this.extras.glass.update(this);return}
+  // Daylight is largely static. Always present complete cubemaps: a finished
+  // pair to interpolate between, and a third one being built out of sight.
+  // Depth, shadows, wheels, the main colour pass and the eye still run live.
+  const every=this.quality===0?2:1;
+  const delta=len(sub(this.focus,this.probeCentre));
+  const reset=force||!this.readyCube||delta>4.5;
+  const take=(out,eye,id)=>{
+   this.output(out);
+   g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_CUBE_MAP_POSITIVE_X+id,out.c,0);
+   this.world(cubeEye(eye,id),2,out);
+   g.invalidateFramebuffer(g.FRAMEBUFFER,[g.DEPTH_ATTACHMENT])
+  };
+  const finish=out=>{this.bind(14,out.c,true);g.generateMipmap(g.TEXTURE_CUBE_MAP)};
+  if(reset){
+   const pos=add(this.focus,[0,1.42,0]);
+   for(let i=0;i<6;i++)take(B.cube,pos,i);
+   finish(B.cube);
+   this.probeCentre=this.focus.slice();
+   this.oldOrigin=this.origin=pos;this.readyCube=true;
+   this.mixFrame=-99;this.probeJob=null;this.lastCube=this.frame
+  }else if(this.frame%every===0){
+   if(!this.probeJob&&(delta>.038||this.frame-this.lastCube>16)){
+    // Account for the time to complete six faces plus half a blend.
+    const lead=clamp(this.vehicle.v*(9*every-.5)*this.frameSeconds,-1.85,1.85);
+    const pos=add(this.focus,[-sin(this.vehicle.yaw)*lead,1.42,-cos(this.vehicle.yaw)*lead]);
+    this.probeJob={pos,start:this.focus.slice(),time:this.shared.tick,face:0}
+   }
+   const job=this.probeJob;
+   if(job){
+    const time=this.shared.tick;
+    this.shared.tick=job.time;
+    take(B.cubeNext,job.pos,job.face++);
+    this.shared.tick=time;
+    if(job.face===6){
+     finish(B.cubeNext);
+     const free=B.cubeOld;B.cubeOld=B.cube;B.cube=B.cubeNext;B.cubeNext=free;
+     this.oldOrigin=this.origin;this.origin=job.pos;this.probeCentre=job.start;
+     this.lastCube=this.mixFrame=this.frame;this.mixSpan=6*every;
+     this.probeJob=null
+    }
+   }
   }
-  this.bind(14,B.cube.c,true);g.generateMipmap(g.TEXTURE_CUBE_MAP)
+  this.shared.originA=this.oldOrigin;
+  this.shared.originB=this.origin;
+  this.shared.envMix=clamp((this.frame-this.mixFrame+1)/(this.mixSpan||6))
  }
  post(cam){
   const g=this.g,P=this.P,B=this.buffers,c=this.shared;
   g.disable(g.DEPTH_TEST);g.disable(g.BLEND);
   this.bind(7,B.frame.z);
   let u={...this.depths(cam),observer:cam.p,depthZ:7,quality:this.quality};
-  this.output(B.haze);P.haze.use().each(c).each(u);this.screen();
-  this.output(B.photo);this.bind(8,B.haze.c);this.bind(9,B.frame.c);
+  this.output(B.haze);this.bind(9,B.frame.c);P.haze.use().each(c).each(u).set('litSurface',9);this.screen();
+  this.output(B.photo);this.bind(8,B.haze.c);
   let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1};
   P.pre.use().each(c).each(u).each(d).each({veil:8,sceneColor:9});this.screen();
   this.output(null);this.bind(5,B.photo.c);g.generateMipmap(g.TEXTURE_2D);
+  if(this.photoSampling){this.addSample(c,u,d);return}
   if(this.temporal){this.temporalFinish(cam,u,d);return}
   P.finish.use().each(c).each(u).each(d).each({photo:5,grain:.0113});this.screen()
  }
+ eye(cam){
+  const {g,buffers:B}=this;
+  const prior=this.tris;
+  if(this.temporal&&cam.base)this.shared.rasterPhase=[this.subpixel[0]*this.width,this.subpixel[1]*this.height];
+  this.world(cam,0,this.ms||B.frame);
+  this.mainTriangles=this.tris-prior-this.carTriangles;
+  if(this.ms){
+    g.bindFramebuffer(g.READ_FRAMEBUFFER,this.ms.f);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,B.frame.f);
+    g.blitFramebuffer(0,0,this.width,this.height,0,0,this.width,this.height,g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT,g.NEAREST);
+    g.invalidateFramebuffer(g.READ_FRAMEBUFFER,[g.COLOR_ATTACHMENT0,g.DEPTH_ATTACHMENT])
+  }
+  this.post(cam);
+ }
  render(cam,vehicle,time,config={},force=false){
   let g=this.g,B=this.buffers;
-  this.tris=0;this.draws=0;
+  this.tris=0;this.draws=0;this.detailTriangles=0;
   this.s=vehicle.s;this.vehicle=vehicle;this.note=smooth(.22,3.11,config.finishTime||0);this.focus=vehicle.p;
   if(!this.frame||config.light!==this.prevSun)force=true;
   this.prevSun=config.light;this.lighting(config);this.fetchTerrain(this.s);
@@ -433,10 +551,11 @@ class Forest{
   const planeY=MAP===COAST||MAP===NIGHT?0:MAP===WINTER?-3.211:mix(this.focus[1]-.036,STREAM,bridge);
   if(this.traces){this.traces.step(vehicle);this.traces.flush()}
   this.effects.step(time,vehicle);
-  this.shared={climate:MAP,beacon:this.worldSpec?.beacon||zero,lightingMode:this.prevSun||0,waves:this.effects.waves,tick:time,note:this.note,focus:this.focus,vehicleInv:vehicle.inv,wheelPos:vehicle.wheelXYZ,head:config.head===false?0:1,braking:vehicle.brake||0,endLight:config.glow||.048,paintHue:config.paint||0,
-    lightCol:this.sunColor,skyCol:this.skyColor,sunGlow:this.sunGlow,sun:this.sun,env:0,shadow1:1,shadow2:2,randTex:3,mirror:4,reflection:14,mirrorOn:this.quality>0?1:0,localProbe:1,planeY,texels:this.texels};
+  this.shared={climate:MAP,rasterPhase:[0,0],shutterPhase:0,beacon:this.worldSpec?.beacon||zero,lightingMode:this.prevSun||0,waves:this.effects.waves,tick:time,note:this.note,focus:this.focus,vehicleInv:vehicle.inv,wheelPos:vehicle.wheelXYZ,head:config.head===false?0:1,braking:vehicle.brake||0,endLight:config.glow||.048,paintHue:config.paint||0,
+    lightCol:this.sunColor,skyCol:this.skyColor,sunGlow:this.sunGlow,sun:this.sun,env:0,shadow1:1,shadow2:2,randTex:3,mirror:4,reflection:14,mirrorOn:this.quality>0||MAP===NIGHT?1:0,localProbe:1,planeY,texels:this.texels};
   if(MAP===NIGHT){
-   this.extras.update(time);this.shared.tramLights=this.extras.headlights
+   this.extras.update(time);this.shared.tramLights=this.extras.headlights;
+   this.shared.tailLine=REAR_LED[this.id];this.shared.frontLine=FRONT_LED[this.id];cam=guardStreet(cam,this)
   }
   if(MAP===WINTER){
    let spots=this.warm||(this.warm=mat(24));spots.fill(0);
@@ -451,7 +570,8 @@ class Forest{
   g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE);
   this.drawShadows(cam,time,force);
   // Mouse or touch motion changes the eye, not the car's environment.
-  this.cubeProbe(!this.frame||this.captureSun!==config.light);
+  this.reflectionMotion(cam,time);
+  this.cubeProbe((this.nativeCapture&&!this.keepFilm)||!this.frame||this.captureSun!==config.light);
   this.captureSun=config.light;
   if(this.planarDue(cam,this.quality,force||!this.mirrorCam,planeY)){
    let flip=p=>[p[0],2*planeY-p[1],p[2]];
@@ -461,16 +581,9 @@ class Forest{
    this.bind(4,B.mirror.c);g.generateMipmap(g.TEXTURE_2D)
   }
   this.shared.reflectVP=this.mirrorCam?.m||I;
-  if(this.temporal)cam=this.jittered(cam);
-  this.world(cam,0,this.ms||B.frame);
-  if(this.ms){
-    g.bindFramebuffer(g.READ_FRAMEBUFFER,this.ms.f);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,B.frame.f);
-    g.blitFramebuffer(0,0,this.width,this.height,0,0,this.width,this.height,g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT,g.NEAREST);
-    g.invalidateFramebuffer(g.READ_FRAMEBUFFER,[g.COLOR_ATTACHMENT0,g.DEPTH_ATTACHMENT])
-  }
-  this.post(cam);
+  if(this.photoSampling)this.expose(cam);else this.eye(this.temporal?this.jittered(cam):cam);
   this.frame++;
-  this.stats={draws:this.draws,tris:this.tris,frame:this.frame,width:this.width,height:this.height,quality:this.quality,model:this.id?this.actual:this.fullCar&&this.original?2513879:this.quality===0?530664:this.actual}
+  this.stats={draws:this.draws,tris:this.tris,frame:this.frame,width:this.width,height:this.height,quality:this.quality,panels:this.quality?this.panelDetail:0,panelOffset:this.quality?this.panelOffset:0,carFaces:this.carTriangles,tyreDetail:this.quality&&this.car.tyres?4*this.car.tyres.count/3:0,model:this.id?this.actual:this.fullCar&&this.original?2513879:this.quality===0?530664:this.actual}
  }
 }
 function sqnum(x){return x*x}

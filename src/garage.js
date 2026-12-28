@@ -17,12 +17,12 @@ function bindGarage(game,files){
   b.innerHTML='<img alt=""><div class="caption"><small>0'+(i+1)+'</small><span>'+r.name+'</span></div>';
   b.firstElementChild.src=artURL(files['post'+i+'.webp'])
  });
- for(let id of ['coverInk','endInk']){
+ for(let id of ['coverInk']){
   let e=$(id);
   e.onload=()=>e.parentNode.classList.add('inkReady');
   e.onerror=()=>e.parentNode.classList.remove('inkReady')
  }
- $('endInk').src=artURL(files['ink4.webp']);
+ $('coverInk').src=artURL(files['arrival.webp']);
  updateGarage(game);setDisplay(game)
 }
 function updateGarage(game){
@@ -31,13 +31,13 @@ function updateGarage(game){
  document.body.dataset.route=r.key;
  const write=(id,t)=>$(id).textContent=t;
  write('stamp',r.eyebrow.toUpperCase());write('headline',r.lead);
- write('homeTitle',r.title);write('loadingTitle',r.title);
- write('postmark',r.to+' 已签收');write('reply',r.received);
+ write('homeTitle',GAME_NAME);write('loadingTitle',GAME_NAME);
+ write('postmark',r.to+' 已签收');
  if(game.loaded)write('stampDistance',round(METRES[END])+' m');
- $('coverInk').src=artURL(game.images['ink'+game.route+'.webp']);
+
  $('view').setAttribute('aria-label','驾驶理想 '+m.name+' '+m.edition+'，从'+r.name+'前往'+r.to);
  $all('#lighting button').forEach((b,i)=>b.textContent=r.lights[i]);
- write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.0.1');
+ write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.1.0');
  setIcon('sprig',game.route===0?'sprig':game.route===1?'mail':'ridge')
 }
 function setDisplay(game){

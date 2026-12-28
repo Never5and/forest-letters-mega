@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122321">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzM3MmQiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmU5YTgiIHN0cm9rZS13aWR0aD0iMy4xIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyMiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjMwIiByeD0iNCIvPjxwYXRoIGQ9Ik0xMiAyNWwyMCAxNCAyMC0xNE0xMiA1MGwxNC0xNG0xMiAwIDE0IDE0TTMxIDIwQzMzIDkgNDIgOCA0OCA5Yy0yIDYtOCA5LTE3IDExWm0tMSAwYy0yLTYtNS05LTEyLTggMiA1IDYgNyAxMiA4WiIvPjwvZz48L3N2Zz4=">
+<meta name="description" content="拖动分隔线，查看《你的理想来信，请查收》四条路线的同机位实景渲染和香港车窗反射的逐帧采样。">
+<title>四季对照 · 你的理想来信，请查收</title>
+<style>
+:root{color-scheme:dark;--paper:#f9f1dc;--faint:#b5c5bb;--gold:#f6d5a1;--line:#446059;--pos:44%;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#101f1e;color:var(--paper)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 6% 0%,#28433caa,transparent 57%);padding:0 max(3vw,16px) 36px}
+main{max-width:min(1250px,max(824px,calc((100svh - 218px)*1.77778)));margin:auto}
+header,.row,.ribbon,.play,.notice,footer,.stat,.brand{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between}
+header{height:84px;gap:20px}
+a{text-decoration:none;color:var(--gold)}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:transparent;padding:9px 16px}
+.brand{gap:12px;color:var(--paper)}
+.brand svg{width:27px;color:var(--gold)}
+h1{margin:0;font:600 23px/1.25 "STSong","SimSun",serif;letter-spacing:.12em}
+.brand span{font-size:12px;color:var(--faint);letter-spacing:.15em}
+.play{background:var(--paper);color:#192e29;border-radius:30px;font-weight:650;gap:12px;padding:11px 19px;font-size:14px}
+.play:hover{background:var(--gold)}
+.play svg{width:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.6}
+.row{border-top:1px solid var(--line);padding:15px 0;gap:10px}
+nav{display:flex;align-items:center;gap:5px}
+button{font-size:14px;line-height:1.4;color:var(--faint);border-radius:6px}
+button:hover{color:var(--paper);background:#ffffff0e}
+button[aria-pressed=true]{background:#ffdc9d1f;color:var(--gold)}
+.no{font:italic 14px Georgia,serif;opacity:.65;padding-right:7px}
+.rationale{font-size:13px;line-height:1.6;color:var(--faint)}
+.rationale span,.stamp,.stat,.data{font-variant-numeric:tabular-nums}
+figure{margin:0}
+.frame{position:relative;width:100%;aspect-ratio:16/9;background:#0c1816;overflow:hidden;isolation:isolate;border-radius:7px;user-select:none;-webkit-user-select:none}
+.frame img,.frame input,.veil{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.frame input{opacity:0;margin:0;cursor:ew-resize;pointer-events:auto;touch-action:pan-y;z-index:4}
+.frame:focus-within{outline:2px solid var(--gold);outline-offset:4px}
+.veil{background:linear-gradient(#0004,transparent 13%)}
+.stamp{position:absolute;top:16px;left:16px;color:#fffdf5;background:#101914c2;font-size:13px;font-weight:500;padding:6px 12px;border:1px solid #ffffff26;border-radius:5px}
+.stamp.after{left:auto;right:16px;background:#f9f1dcef;color:#142621}
+.bar{position:absolute;top:0;bottom:0;left:var(--pos);border-left:2px solid #fff8e7;filter:drop-shadow(0 1px 5px #0007);transform:translateX(-1px)}
+.knob{position:absolute;top:50%;transform:translate(-50%,-50%);background:#fff8e7;border-radius:50%;width:43px;height:43px;display:grid;place-items:center}
+.knob svg{width:24px;fill:none;stroke:#193129;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.8}
+.notice{position:absolute;inset:0;z-index:3;justify-content:center;font-size:14px;background:#11221fcc;color:var(--paper);pointer-events:none}
+.notice[hidden]{display:none}
+figcaption{display:flex;gap:18px;align-items:baseline;padding:16px 0 24px;font-size:14px;line-height:1.7}
+#car{white-space:nowrap;letter-spacing:.02em;font-weight:650;color:var(--gold)}
+#story{flex:1;color:#dae0d2}
+#counter{white-space:nowrap;font-size:13px;color:var(--faint)}
+section{border-block:1px solid var(--line);padding:25px 0 27px}
+h2{font-size:18px;margin:0 0 10px;font-weight:600;letter-spacing:.05em}
+section p,footer{color:var(--faint);font-size:13px;line-height:1.8}
+section p{max-width:800px;margin:0 0 21px}
+.stat{gap:18px;margin-top:11px;font-size:13px}
+.stat strong{min-width:72px;text-align:right;font-weight:600}
+.stat .ribbon{flex:1;height:27px;gap:1px;align-items:stretch;background:#09191678}
+.ribbon i{flex:1;display:block;background:#304640}
+.ribbon .on{background:#e9b979}
+#newStrip .on{background:#a8d9ce}
+footer{padding:20px 0;gap:12px;flex-wrap:wrap}
+@media(max-width:825px){.rationale{display:none}.row nav{width:100%;justify-content:space-between}.row button{padding:9px min(1.2vw,10px);flex:1}figcaption{display:grid;grid-template-columns:auto 1fr;gap:5px 10px}#counter{grid-column:2;text-align:right;grid-row:1}#story{grid-row:2;grid-column:1/-1}.brand span{display:none}}
+@media(max-width:560px){body{padding:0 13px 24px}h1{font-size:20px}.brand{gap:8px}.brand svg{width:23px}.play{font-size:13px;padding:9px 13px;gap:7px}header{height:66px;gap:8px}.no{display:none}.row{padding:9px 0}.row button{font-size:13px;padding-inline:0}.stamp{font-size:11px;top:8px;left:8px;padding:4px 7px}.stamp.after{right:8px}.knob{width:35px;height:35px}.knob svg{width:19px}.stat{gap:8px}.stat .ribbon{gap:0}.stat strong{min-width:60px}section{padding:20px 0}section p{margin-bottom:12px}figcaption{font-size:13px;padding:12px 0 18px}#counter{font-size:12px}footer{display:block}footer a{display:inline-block;margin-top:12px}}
+@media(orientation:landscape) and (max-height:520px){main{max-width:100%}header{height:54px}h1{font-size:19px}.row{padding:6px 0}button{padding:6px 10px}.play{padding:7px 16px}.frame{max-height:none}}
+
+@media(max-width:560px){.brand h1{font-size:clamp(14px,4.75vw,20px);letter-spacing:.022em;white-space:nowrap}.play{white-space:nowrap;flex:none}}
+@media(max-width:375px){.brand svg{display:none}.play{font-size:12px;padding-inline:11px;gap:3px}}
+section .titleLine,.film,.filmHead,.footage,.close,.speed{display:flex;align-items:center}
+.titleLine,.filmHead,.footage{justify-content:space-between;gap:18px}
+.titleLine{margin-bottom:12px}
+.titleLine h2{margin:0}
+.film{gap:9px;border:1px solid #7f8b74;border-radius:25px;padding:8px 14px;align-self:flex-start;white-space:nowrap;font-size:13px}
+.film:hover{background:#ffffff13}
+.film svg{width:10px;fill:currentColor}
+dialog{width:min(94vw,1250px,164vh);border:1px solid var(--line);border-radius:9px;padding:0;background:#122421;color:var(--paper);box-shadow:0 18px 120px #0009;overflow:auto}
+dialog::backdrop{background:#020a0aec}
+.filmHead{padding:10px 16px 10px 20px;font-size:17px;letter-spacing:.08em}
+.close{padding:8px;gap:8px;font-size:13px;color:var(--paper)}
+.close svg{width:17px;stroke:currentColor;stroke-width:1.6}
+video{display:block;aspect-ratio:32/15;background:#0b1310;width:100%;max-height:calc(100dvh - 154px)}
+.footage{font-size:13px;color:var(--faint);padding:10px 19px 13px;flex-wrap:wrap;gap:8px}
+.speed{gap:7px}
+.speed button{padding:6px 12px}
+@media(max-width:560px){.film{padding:7px 12px}.titleLine{flex-wrap:wrap;gap:12px}.filmHead,.footage{padding-inline:13px}.filmHead{font-size:15px}.footage{font-size:12px}.close{padding-inline:3px}section .titleLine{align-items:center}}
+
+details{margin-top:20px;border-top:1px solid #405650;padding-top:15px}
+summary{cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:550;font-size:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"";height:7px;width:7px;border-top:1.6px solid;border-right:1.6px solid;transform:rotate(45deg);margin-left:2px}
+details[open] summary:before{transform:translateY(-2px) rotate(135deg)}
+summary span{color:var(--faint);font-size:12px;font-weight:400}
+.reel{margin-top:17px;display:grid;grid-template-columns:minmax(0,720px) minmax(259px,1fr);gap:19px;align-items:center}
+.aperture{position:relative;border-radius:5px;overflow:hidden;background:#0c1a18}
+#double{width:100%;aspect-ratio:720/352;max-height:none;object-fit:contain}
+.aperture:after{content:"";position:absolute;top:50%;left:0;right:0;background:var(--paper);height:1px}
+.aperture em{position:absolute;top:5%;left:2%;border-radius:4px;font-style:normal;font-size:13px;color:#fff5de;background:#0d1a1ad6;padding:4px 7px;letter-spacing:.04em}
+.aperture em:last-child{top:55%;color:#13231d;background:#ecf2dceb}
+#inspect{width:100%;min-width:0;max-width:470px;margin-inline:auto}
+#inspect a{display:inline-block}
+#inspect p{margin-bottom:12px;font-size:13px}
+#position{font:italic 25px Georgia,serif;letter-spacing:.03em;min-width:102px}
+#frameNote{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:12px;color:var(--faint)}
+#timeline{accent-color:#b1decb;width:100%;margin:3px 0;height:40px;cursor:ew-resize}
+#advance{display:flex;gap:6px}
+#advance button{flex:1;padding:10px 3px;font-size:13px;border:1px solid #56756c;color:var(--paper);white-space:nowrap}
+#advance #motion{background:#e9eedb;color:#102821;border:0;font-weight:650}
+#frameHint{color:var(--gold);font-size:13px;padding-top:15px;margin-bottom:0!important}
+#glass .off{opacity:.4;pointer-events:none}
+.stat .ribbon{position:relative}
+section.is-open .ribbon:after{content:"";width:2px;position:absolute;top:-3px;bottom:-3px;left:var(--tick,0%);transform:translateX(-1px);background:#fff8df;box-shadow:0 0 4px #091916}
+@media(max-width:850px){.reel{grid-template-columns:1fr;gap:15px}#inspect{max-width:720px}#frameHint{padding-top:11px}.aperture em{font-size:11px}summary{flex-wrap:wrap}}
+@media(max-width:445px){.aperture em{font-size:10px;padding:3px 4px}#position{font-size:20px}summary span{display:none}#advance{gap:5px}}
+</style>
+<main>
+<header>
+ <a class="brand" href="../?v=210"><svg viewBox="0 0 29 22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2" width="26" height="18" rx="2.5"/><path d="m2 3 12.5 10L27 3m-17 7L2 19m17-9 8 9"/></svg><h1>你的理想来信，请查收</h1><span>四季对照</span></a>
+ <a class="play" id="go" href="../?v=210&amp;route=hk&amp;car=l9"><b>试玩这条路线</b><svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+</header>
+<div class="row"><nav id="routes" aria-label="切换场景"></nav><div class="rationale">左右拖动分隔线，比较同一机位</div></div>
+<figure>
+ <div class="frame" id="frame">
+  <img id="after" draggable="false" alt="新版画面">
+  <img id="before" draggable="false" alt="旧版画面">
+  <div class="veil"></div>
+  <div class="stamp" id="oldTag">旧版　2.0.1</div><div class="stamp after" id="newTag">新版　2.1.0</div>
+  <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8 0 5-5-5-5"/></svg></div></div>
+  <div id="notice" class="notice">正在取景…</div>
+  <input id="split" type="range" value="44" min="0" max="100" aria-label="旧版画面占比，左右拖动比较" step="1">
+ </div>
+ <figcaption aria-live="polite"><span id="car"></span><span id="story"></span><span id="counter"></span></figcaption>
+</figure>
+<section>
+ <div class="titleLine"><h2>车窗里的霓虹有多连贯？</h2>
+  <a class="film" href="hong-kong.mp4?v=210" id="watch"><svg viewBox="0 0 12 14"><path d="M1 1 11 7 1 13Z"/></svg>看香港雨夜片段</a>
+ </div>
+ <p>让 MEGA 在香港以 6 米每秒行驶 2 秒，逐帧读取车身一侧的环境反射。每格对应 1/60 秒，亮色代表采样画面与前一帧不同。两条色带来自同一段路的实际像素记录，衡量倒影更新的连续性。</p>
+ <div class="stat"><span>2.0.1</span><div class="ribbon" aria-hidden="true" id="oldStrip"></div><strong id="oldN"></strong></div>
+ <div class="stat"><span>2.1.0</span><div class="ribbon" aria-hidden="true" id="newStrip"></div><strong id="newN"></strong></div>
+ <details id="glass">
+  <summary>逐帧对比 MEGA 侧窗 <span>同一时刻 · 可暂停、前后单帧查看</span></summary>
+  <div class="reel">
+   <div class="aperture"><video id="double" muted playsinline preload="none" aria-label="同一侧窗上方是旧版，下方是新版"></video><em>2.0.1</em><em>2.1.0</em></div>
+   <div id="inspect">
+    <p>看侧窗中央的灯箱倒影。上下两段取自上方色带记录的同一组画面，以 0.25 倍速度播放。每次前进一帧，车辆移动 10 厘米。</p>
+    <div id="frameNote"><span id="position">000 / 120</span><span id="elapsed">0.000 秒</span></div>
+    <input type="range" id="timeline" min="0" max="120" step="1" value="0" aria-label="逐帧定位">
+    <div id="advance"><button id="backStep">上一帧</button><button id="motion">播放</button><button id="nextStep">下一帧</button></div>
+    <p id="frameHint">正在载入侧窗片段…</p>
+   </div>
+  </div>
+ </details>
+</section>
+<footer><span>原模档游戏画面 · 1600 × 900。面数按整条路线的物件实例合计，不含汽车、连续地形和动态水面。</span><a href="https://github.com/Never5and/forest-letters-mega/blob/v2.1.0/docs/性能测试.md">查看实测记录 ↗</a></footer>
+<dialog id="cinema" aria-labelledby="filmTitle">
+ <div class="filmHead"><b id="filmTitle">香港雨夜</b><button id="closeFilm" class="close">关闭<svg viewBox="0 0 20 20" fill="none"><path d="M3 3 17 17M17 3 3 17"/></svg></button></div>
+ <video id="clip" playsinline controls preload="none" aria-label="L9、MEGA 和 i6 的雨夜反光片段"></video>
+ <div class="footage"><span>游戏内固定步长拍摄 · 11.75 秒 · 60 帧／秒</span>
+  <div class="speed" aria-label="播放速度"><button data-rate=".25">0.25×</button><button data-rate=".5">0.5×</button><button data-rate="1" aria-pressed="true">1×</button></div>
+ </div>
+</dialog>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const scenes=[{"name": "香港雨夜", "key": "hk", "route": "hk", "car": "l9", "brand": "L9 Livis", "info": "看车窗上流动的霓虹、雨珠和街对面店铺的纵深。", "old": 157.5, "cur": 398.8}, {"name": "晨露林道", "key": "fs", "route": "forest", "car": "mega", "brand": "MEGA Home", "info": "留意木屋层叠的屋瓦和窗帘，再看看路边的野花和苔藓。", "old": 2880.4, "cur": 6337.5}, {"name": "落日沙滩", "key": "co", "route": "coast", "car": "i6", "brand": "i6 Max", "info": "比较棕榈叶片、潮线上的薄浪，以及轮印两侧隆起的湿沙。", "old": 679.4, "cur": 2083.6}, {"name": "雪岭松林", "key": "sn", "route": "snow", "car": "l9", "brand": "L9 Livis", "info": "看看镜头前的松针、压弯枝条的积雪和车辙里的阴影。", "old": 1491.9, "cur": 5765.7}];
+const records={"old":[0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"new":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]};
+let serial=0;
+const buttons=scenes.map((s,i)=>{
+ const b=document.createElement('button');
+ const n=document.createElement('span');n.className='no';n.textContent='0'+(i+1);
+ b.append(n,s.name);b.onclick=()=>show(i,true);$('routes').append(b);
+ return b
+});
+function compare(){
+ const v=Number($('split').value);
+ $('frame').style.setProperty('--pos',v+'%');
+ $('split').setAttribute('aria-valuetext','旧版 '+v+'%，新版 '+(100-v)+'%');
+ $('oldTag').hidden=v<($('frame').clientWidth<480?31:17);
+ $('newTag').hidden=v>($('frame').clientWidth<480?69:83)
+}
+$('split').oninput=compare;
+window.addEventListener('resize',compare);
+async function show(i,change=false){
+ const s=scenes[i],id=++serial;
+ if(change)history.replaceState(null,'','#'+s.route);
+ buttons.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+ $('go').href='../?v=210&route='+s.route+'&car='+s.car+'&quality=original';
+ $('counter').textContent='全线物件 '+s.old+' → '+s.cur+' 万面';
+ $('car').textContent=s.brand;$('story').textContent=s.info;
+ $('notice').hidden=false;$('notice').textContent='正在取景…';
+ $('frame').setAttribute('aria-busy','true');
+ try{
+  const list=await Promise.all([201,210].map(async ver=>{
+   const img=new Image();img.src='screenshots/'+s.key+'-'+ver+'.jpg';
+   await img.decode();return img
+  }));
+  if(id!==serial)return;
+  for(const [j,name] of ['before','after'].entries()){
+   $(name).src=list[j].src;$(name).alt=s.name+' · '+s.brand+(j?' 新版':' 旧版')
+  }
+  $('notice').hidden=true;compare()
+ }catch(err){if(id===serial)$('notice').textContent='暂时无法加载照片，请再试一次。'}
+ finally{if(id===serial)$('frame').setAttribute('aria-busy','false')}
+}
+for(const [id,list] of Object.entries(records)){
+ const nodes=document.createDocumentFragment();
+ for(const change of list){let bar=document.createElement('i');if(change)bar.className='on';nodes.append(bar)}
+ $(id+'Strip').append(nodes);$(id+'N').textContent=list.filter(Boolean).length+' / '+list.length
+}
+const glass=$('glass'),double=$('double'),timeline=$('timeline');
+const strip=$('oldStrip').closest('section');
+let watchTick=0;
+function locate(j){
+ j=Math.max(0,Math.min(120,j));
+ timeline.value=String(j);
+ $('position').textContent=String(j).padStart(3,'0')+' / 120';
+ $('elapsed').textContent=(j/60).toFixed(3)+' 秒';
+ strip.style.setProperty('--tick',(j>0?(j-.5)/1.2:0)+'%');
+ $('frameHint').textContent=!j?'起点 · 两版同时采集街景':(records.old[j-1]?'两版反射都已更新':'旧版沿用上一帧 · 新版反射已更新')
+}
+function follow(){
+ locate(Math.floor(double.currentTime*60+.0001));
+ if(!double.paused&&glass.open)watchTick=requestAnimationFrame(follow)
+}
+function toggleFilm(){
+ if(!double.paused){double.pause();return}
+ if(double.ended||double.currentTime>=2)double.currentTime=0;
+ double.playbackRate=.25;
+ double.play().catch(()=>{$('motion').textContent='播放'})
+}
+function jump(j){
+ double.pause();
+ if(!double.readyState)return;
+ j=Math.max(0,Math.min(120,j));locate(j);
+ $('motion').textContent=j===120?'重播':'播放';
+ double.currentTime=(j+.15)/60
+}
+$('motion').onclick=toggleFilm;
+timeline.oninput=()=>jump(+timeline.value);
+$('backStep').onclick=()=>jump(+timeline.value-1);
+$('nextStep').onclick=()=>jump(+timeline.value+1);
+double.onplay=()=>{$('motion').textContent='暂停';cancelAnimationFrame(watchTick);follow()};
+double.onpause=()=>{$('motion').textContent='播放';cancelAnimationFrame(watchTick);if(double.ended)locate(120)};
+double.onended=()=>{locate(120);$('motion').textContent='重播'};
+double.onerror=()=>{
+ $('advance').classList.add('off');timeline.disabled=true;
+ $('frameHint').innerHTML='<a href="side-window.mp4?v=210">打开独立片段 ↗</a>'
+};
+glass.ontoggle=()=>{
+ strip.classList.toggle('is-open',glass.open);
+ if(!glass.open){double.pause();return}
+ if(!double.hasAttribute('src')){
+  double.muted=true;double.defaultPlaybackRate=.25;
+  double.src='side-window.mp4?v=210'
+ }
+ if(double.paused&&!double.error)toggleFilm()
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)double.pause()});
+const cinema=$('cinema'),clip=$('clip');
+const speeds=[...cinema.querySelectorAll('[data-rate]')];
+for(const button of speeds)button.onclick=()=>{clip.playbackRate=Number(button.dataset.rate)};
+clip.onratechange=()=>{for(const el of speeds)el.setAttribute('aria-pressed',String(Number(el.dataset.rate)===clip.playbackRate))};
+$('watch').onclick=e=>{
+ if(!cinema.showModal||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();double.pause();cinema.showModal();
+ clip.src=$('watch').href;clip.playbackRate=1;
+ clip.play().catch(()=>{})
+};
+$('closeFilm').onclick=()=>cinema.close();
+cinema.addEventListener('click',ev=>{if(ev.target===cinema)cinema.close()});
+cinema.onclose=()=>{clip.pause();clip.removeAttribute('src');clip.load()};
+function routeFromLink(){
+ const tab=location.hash.slice(1);
+ show(Math.max(0,scenes.findIndex(s=>s.route===tab)));compare();
+ if(tab==='glass'){
+  glass.open=true;
+  if(double.hasAttribute('src')&&double.paused&&!double.error&&strip.classList.contains('is-open'))toggleFilm();
+  requestAnimationFrame(()=>strip.scrollIntoView({block:'start'}))
+ }else if(glass.open)glass.open=false
+}
+window.addEventListener('hashchange',routeFromLink);
+routeFromLink()
+</script>
+</html>

@@ -2,18 +2,20 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#132920">
-<meta name="description" content="在四条移轴风景路线上驾驶理想 MEGA、i6 或 L9 Livis，送一封跨越四季的信。">
-<meta property="og:title" content="林间来信 · 四季">
-<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，去给远方的人送一封信。">
+<meta name="description" content="在四条移轴风景路线上驾驶理想 MEGA、i6 或 L9 Livis，每送达一次，就会收到一封写给你的信。">
+<meta property="og:title" content="你的理想来信，请查收">
+<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，去送一封信，听一封回信。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://never5and.github.io/forest-letters-mega/docs/screenshots/00.jpg">
 <meta property="og:url" content="https://never5and.github.io/forest-letters-mega/">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzM3MmQiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmU5YTgiIHN0cm9rZS13aWR0aD0iMy4xIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyMiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjMwIiByeD0iNCIvPjxwYXRoIGQ9Ik0xMiAyNWwyMCAxNCAyMC0xNE0xMiA1MGwxNC0xNG0xMiAwIDE0IDE0TTMxIDIwQzMzIDkgNDIgOCA0OCA5Yy0yIDYtOCA5LTE3IDExWm0tMSAwYy0yLTYtNS05LTEyLTggMiA1IDYgNyAxMiA4WiIvPjwvZz48L3N2Zz4="><title>林间来信 · 四季</title>
-<style>/*style.css*/</style></head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzM3MmQiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmU5YTgiIHN0cm9rZS13aWR0aD0iMy4xIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyMiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjMwIiByeD0iNCIvPjxwYXRoIGQ9Ik0xMiAyNWwyMCAxNCAyMC0xNE0xMiA1MGwxNC0xNG0xMiAwIDE0IDE0TTMxIDIwQzMzIDkgNDIgOCA0OCA5Yy0yIDYtOCA5LTE3IDExWm0tMSAwYy0yLTYtNS05LTEyLTggMiA1IDYgNyAxMiA4WiIvPjwvZz48L3N2Zz4="><title>你的理想来信，请查收</title>
+<style>/*style.css*/
+/*mail.css*/</style></head>
 <body data-page="load">
-<canvas id="view" aria-label="林间来信 · 四季 3D 驾驶游戏"></canvas>
+<canvas id="view" aria-label="你的理想来信，请查收 3D 驾驶游戏"></canvas>
 <div id="shade"></div>
 <header id="toolbar">
+ <button id="openBox" class="disc" aria-label="我的信匣"><i data-ico="mail"></i><span>信匣</span><small id="boxCount"></small></button>
  <button class="disc" id="lens" aria-label="切换镜头" title="切换镜头   C" data-ico="camera"></button>
  <button class="disc" id="shoot" aria-label="拍照模式" title="拍照模式   P" data-ico="frame"></button>
  <button class="disc" id="sound" aria-label="声音开关" title="声音开关   M" data-ico="speaker"></button>
@@ -23,9 +25,9 @@
 </header>
 <div id="home" class="page">
  <div class="welcome">
-  <div class="eyebrow"><i data-ico="mail"></i><span id="stamp">LETTERS FROM THE WOODS</span><span id="stampDistance"></span></div>
-  <h1 class="brush"><span id="homeTitle">林间来信</span><img alt="" id="coverInk"></h1>
-  <p class="lead" id="headline">雨停了。给溪畔小屋送一封信吧。</p>
+  <div class="eyebrow"><i data-ico="mail"></i><span id="stamp">A LETTER FOR YOU</span><span id="stampDistance"></span></div>
+  <h1 class="brush"><span id="homeTitle">你的理想来信，请查收</span><img alt="" id="coverInk"></h1>
+  <p class="lead" id="headline">送到溪畔小屋，收一封写给你的信。</p>
   <div id="fleet" role="group" aria-label="选择车辆"></div>
   <div class="choices">
    <button class="paper" id="go">开始驾驶<i data-ico="right"></i></button>
@@ -105,25 +107,62 @@
    <span>V 巡游运镜　L 车灯　F 全屏　M 静音</span>
   <span>支持触屏和手柄，巡游时按方向或油门即可接管</span>
   </div>
-  <footer id="versionLine">林间来信 · 四季</footer>
+  <footer id="versionLine">你的理想来信，请查收</footer>
  </div>
 </section>
-<section class="page" id="done">
- <div class="message">
-  <div class="eyebrow"><i data-ico="mail"></i><span id="postmark">溪畔小屋 已签收</span></div>
-  <h2 class="brush"><span>信，送到了。</span><img alt="" id="endInk"></h2>
-  <p id="reply">谢谢你来。屋里刚好煮了茶。</p>
-  <div id="receipt"></div><div id="finishPerf" class="perf" hidden></div>
-  <div class="choices">
-   <button id="again" class="paper">再走一遍<i data-ico="reset"></i></button>
+<section class="page" id="done" aria-label="我的来信">
+ <div id="keepsake">
+  <div class="deliveryLine">
+   <span id="postmark"></span><div id="receipt"></div><div id="finishPerf" class="perf" hidden></div>
+  </div>
+  <article id="sheet" aria-labelledby="subject">
+   <div class="paperHead">
+    <div class="address"><div><span id="writer"></span><span id="dayMark"></span></div><h2 id="subject"></h2></div>
+    <div class="postalArt" aria-hidden="true">
+     <svg viewBox="0 0 86 48"><path d="M1 12C20 0 28 24 47 12S73 7 85 11M1 20C20 8 28 32 47 20S73 15 85 19M1 28C20 16 28 40 47 28S73 23 85 27M1 36C20 24 28 48 47 36S73 31 85 35"/></svg>
+     <span id="stampArt"></span>
+    </div>
+   </div>
+   <div id="bodyScroll" tabindex="0">
+    <p id="salutation"></p>
+    <div id="reply"></div>
+    <p id="signature"></p>
+   </div>
+   <div id="readingBar">
+    <button id="listen" aria-label="播放"></button>
+    <span id="readState" role="status"></span>
+    <input id="mailTimeline" aria-label="朗读进度" type="range" min="0" max="1000" step="1" value="0" disabled>
+    <span id="mailTime"></span>
+    <button id="mailMute" aria-label="静音"></button>
+   </div>
+  </article>
+  <div id="expect"><p id="nextLetter"></p><button id="allLetters">我的信匣<span id="allCount"></span><i data-ico="right"></i></button></div>
+  <div id="postalChoices">
+   <button id="again" class="paper"><span id="againText">再送一封</span><i data-ico="right"></i></button>
    <button id="backHome" class="ghost">换条路线</button>
   </div>
+ </div>
+</section>
+<section class="page" id="album" aria-label="我的信匣">
+ <div class="letterbox">
+  <div class="boxHead">
+   <h2>我的信匣</h2><span id="libraryCount"></span>
+   <button id="closeBox" class="disc" data-ico="x" aria-label="返回首页"></button>
+  </div>
+  <div id="emptyBox">
+   <div class="envelope" aria-hidden="true"><div></div><span>信</span></div>
+   <p>有二十封信，在路的尽头等你。</p>
+   <small>每送达一次，就会收到一封写给你的信。</small>
+   <button id="boxGo" class="paper">去送信<i data-ico="right"></i></button>
+  </div>
+  <div id="kept"></div>
+  <small id="localNote"></small>
  </div>
 </section>
 <div id="load">
  <div id="loadingTile">
  <div data-ico="sprig" id="sprig"></div>
- <div id="loadingTitle">林间来信</div>
+ <div id="loadingTitle">你的理想来信，请查收</div>
  <div id="loadingLine"><span></span></div>
  <div id="loadingText" role="status">正在准备旅程</div>
  <button id="retry" class="ghost" hidden>重新加载</button>
@@ -143,7 +182,9 @@
 /*coast.js*/
 /*winter.js*/
 /*rail.js*/
+/*studio.js*/
 /*city.js*/
+/*env.js*/
 /*scene.js*/
 /*renderer.js*/
 /*geometry.js*/
@@ -156,5 +197,7 @@
 /*ui.js*/
 /*garage.js*/
 /*hud.js*/
+/*letters.js*/
+/*mail.js*/
 /*main.js*/
 </script><script type="application/json" id="files">/*assets*/</script></body></html>

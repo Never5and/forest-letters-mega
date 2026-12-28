@@ -52,7 +52,7 @@ Forest.prototype.rebuild=async function(route,id,progress=()=>{}){
    if(!o.instances.length)continue;
    const geo=new Geometry(g,o.mesh,o.instances);
    let kind={prop:0,scan:1,stone:2,crown:3,bark:4,building:5}[o.kind];
-   const obj={geo,kind,name,atlas:o.surface||'boards',dist:o.dist,r:o.radius,cast:o.shadow,tree:name.startsWith('tree'),bridge:name==='bridge'};
+   const obj={geo,kind,name,closeLayer:o.closeLayer,atlas:o.surface||'boards',dist:o.dist,r:o.radius,cast:o.shadow,tree:name.startsWith('tree'),bridge:name==='bridge'};
    this.bounds?.(obj,o.mesh);
    this.objects.push(obj)
   }
