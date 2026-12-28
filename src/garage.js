@@ -37,7 +37,7 @@ function updateGarage(game){
  $('coverInk').src=artURL(game.images['ink'+game.route+'.webp']);
  $('view').setAttribute('aria-label','驾驶理想 '+m.name+' '+m.edition+'，从'+r.name+'前往'+r.to);
  $all('#lighting button').forEach((b,i)=>b.textContent=r.lights[i]);
- write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.0');
+ write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.0.1');
  setIcon('sprig',game.route===0?'sprig':game.route===1?'mail':'ridge')
 }
 function setDisplay(game){

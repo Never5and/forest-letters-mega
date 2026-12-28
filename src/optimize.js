@@ -147,11 +147,11 @@ Forest.prototype.drawShadows=function(cam,tick,force){
 };
 
 // Build exact new ground tiles in a dedicated worker ahead of the vehicle.
-// No physics or rendering runs in the worker. Existing WebViews can fall back
-// to synchronous generation when Blob workers are unavailable.
+// WebViews without Workers can prepare identical geometry cooperatively.
 Forest.prototype.preloadLand=function(){
  this.groundWorker?.terminate();this.groundWorker=null;
  this.supply=new Map();this.loadingGround=new Set();this.groundWindow=null;
+ this.tilePrep=MAP===NIGHT?null:{index:null,task:null,queue:[]};
  if(typeof Worker==='undefined'||MAP===NIGHT)return;
  const js=$('landCode').textContent+'\n'+
  'function sqnum(x){return x*x}\n'+
@@ -165,17 +165,52 @@ Forest.prototype.preloadLand=function(){
    this.loadingGround.delete(key);
    if(!this.land.has(key)&&abs(tile-this.groundWindow)<=((key&1)?17:11))this.supply.set(key,e.data.mesh)
   };
-  worker.onerror=()=>{
-   worker.terminate();
+  worker.onerror=event=>{
+   event.preventDefault();worker.terminate();
    if(this.groundWorker===worker){this.groundWorker=null;this.loadingGround.clear()}
   };
   this.lookAhead(0)
  }catch{}finally{URL.revokeObjectURL(url)}
 };
+// On older WebViews the WebGL context is present but a Worker may be
+// missing or disallowed. Fill the same tiles a few rows per rendered frame.
+// Keep only three additional tile pairs in either direction.
+Forest.prototype.feedLand=function(index){
+ const job=this.tilePrep;
+ if(!job)return;
+ if(job.index!==index){
+  job.index=index;
+  const queue=[];
+  for(let d=1;d<=3;d++)for(let dir of [1,-1])for(let far of [0,1]){
+   const edge=far?10:4,tile=index+dir*(edge+d),key=tile*2+far;
+   if(tile>=-edge&&tile<=floor(END/CHUNK)+edge&&!this.land.has(key))queue.push(key)
+  }
+  for(const k of this.supply.keys())if(!queue.includes(k))this.supply.delete(k);
+  job.queue=queue.filter(k=>!this.supply.has(k));
+  const pos=job.queue.indexOf(job.key);
+  if(pos<0)job.task=null;
+  else if(pos>0)job.queue.unshift(job.queue.splice(pos,1)[0])
+ }
+ if(!job.queue.length)return;
+ const until=performance.now()+.96;
+ for(let n=0;n<6&&job.queue.length;n++){
+  if(!job.task){
+   const key=job.key=job.queue[0];
+   job.task=groundRows(floor(key/2)*CHUNK,Boolean(key&1),true)
+  }
+  const item=job.task.next();
+  if(item.done){
+   if(!this.land.has(job.key))this.supply.set(job.key,item.value);
+   job.queue.shift();job.task=null;break
+  }
+  if(performance.now()>=until)break
+ }
+};
 // Keep only unconsumed tiles on either side of the active GPU window.
 // A U-turn or restart can refill them without storing the whole road.
 Forest.prototype.lookAhead=function(index){
- if(!this.groundWorker||this.groundWindow===index)return;
+ if(!this.groundWorker){if(this.tilePrep)this.feedLand(index);return}
+ if(this.groundWindow===index)return;
  this.groundWindow=index;
  const list=[];
  for(let key of this.supply.keys()){

@@ -815,7 +815,10 @@ function wet(s,d){
  return clamp((patch+p+.145)*1.07)*smooth(w,w-1,a)*smooth(SPAN,SPAN+2,abs(s-BR))
 }
 function makeGround(s0,isFar=false){
- if(MAP)return routeGround(s0,isFar);
+ return groundRows(s0,isFar,false).next().value
+}
+function* groundRows(s0,isFar,split){
+ if(MAP)return yield* routeGround(s0,isFar,split);
  const steps=isFar?9:66,crossway=[];
  for(let tier of [[0,5,isFar?8:31],[5,10,isFar?4:14],[10,21,isFar?4:10],[21,55,isFar?4:8],[55,104,3]]){
   for(let j=0;j<tier[2];j++)crossway.push(mix(tier[0],tier[1],j/tier[2]));
@@ -834,8 +837,11 @@ function makeGround(s0,isFar=false){
    r.v([x,h,-s],up,d,s,[bank,moss,wet(s,d)],occ);
    if(j&&i){let k=j*w+i;r.quad(k-w-1,k-w,k,k-1)}
   }
+  if(split&&j%3===2)yield
  }
+ if(split)yield;
  r.recalc();
+ if(split)yield;
  for(let j of [0,steps]){
   let s=s0+CHUNK*j/steps;
   for(let i=0;i<w;i++){
@@ -844,6 +850,7 @@ function makeGround(s0,isFar=false){
    let N=unit([nx,2*e,nz]);r.a[k+3]=N[0];r.a[k+4]=N[1];r.a[k+5]=N[2]
   }
  }
+ if(split)yield;
  return groundPatches(r,w-1,steps)
 }
 // All instanced tree prototypes have a visible twisting buttress base, divergent roots and branches.
@@ -1078,7 +1085,7 @@ function roadProfile(s,d){
  if(d>0)earth=mix(earth,-4.18+.18*noise(s*.22,d*.14),smooth(68,33,abs(s-292))*smooth(8,19,d));
  return earth
 }
-function routeGround(s0,far){
+function* routeGround(s0,far,split){
  let m=new MeshData();
  if(MAP===NIGHT){
   m.grid(4,12,(u,t)=>{
@@ -1092,12 +1099,19 @@ function routeGround(s0,far){
  let coords=half.slice(1).reverse().map(x=>-x).concat(half);
  if(MAP===COAST)coords=coords.filter(d=>d<=21);
  const nx=coords.length-1,nz=far?16:134;
- m.grid(nx,nz,(u,t,i,j)=>{
-  let s=s0+t*CHUNK,d=coords[i],x=centre(s)+d,y=roadProfile(s,d),a=abs(d);
-  let edge=smooth(width(s)-.56,width(s)+1.87,a);
-  m.v([x,y,-s],up,d,s,[edge,noise(x*.36,s*.24),0],clamp(.94+.12*(y-rise(s)),.56,1))
- });
+ for(let j=0;j<=nz;j++){
+  const t=j/nz;
+  for(let i=0;i<=nx;i++){
+   let s=s0+t*CHUNK,d=coords[i],x=centre(s)+d,y=roadProfile(s,d),a=abs(d);
+   let edge=smooth(width(s)-.56,width(s)+1.87,a);
+   m.v([x,y,-s],up,d,s,[edge,noise(x*.36,s*.24),0],clamp(.94+.12*(y-rise(s)),.56,1));
+   if(i&&j){const k=j*(nx+1)+i;m.quad(k-nx-2,k-nx-1,k,k-1)}
+  }
+  if(split&&j%3===2)yield
+ }
+ if(split)yield;
  m.recalc();
+ if(split)yield;
  for(let j of [0,nz]){
   let s=s0+j*CHUNK/nz;
   for(let i=0;i<=nx;i++){
@@ -1116,6 +1130,7 @@ function routeGround(s0,far){
    if(i)m.quad(base-1,base,k+i,k+i-1)
   }
  }
+ if(split)yield;
  return groundPatches(m,nx,nz)
 }
 
@@ -5465,7 +5480,7 @@ Forest.prototype.disposeScene=function(){
  this.water?.drop();this.water=null;
  if(this.T.heights){g.deleteTexture(this.T.heights);delete this.T.heights}
  this.terrainTask=(this.terrainTask||0)+1;
- this.supply?.clear();this.groundWorker?.terminate();this.groundWorker=null;
+ this.tilePrep=null;this.supply?.clear();this.groundWorker?.terminate();this.groundWorker=null;
  this.extras?.drop();this.extras=null;
  if(this.T.needles){g.deleteTexture(this.T.needles);delete this.T.needles}
  this.traces?.drop();this.traces=null;
@@ -5661,11 +5676,11 @@ Forest.prototype.drawShadows=function(cam,tick,force){
 };
 
 // Build exact new ground tiles in a dedicated worker ahead of the vehicle.
-// No physics or rendering runs in the worker. Existing WebViews can fall back
-// to synchronous generation when Blob workers are unavailable.
+// WebViews without Workers can prepare identical geometry cooperatively.
 Forest.prototype.preloadLand=function(){
  this.groundWorker?.terminate();this.groundWorker=null;
  this.supply=new Map();this.loadingGround=new Set();this.groundWindow=null;
+ this.tilePrep=MAP===NIGHT?null:{index:null,task:null,queue:[]};
  if(typeof Worker==='undefined'||MAP===NIGHT)return;
  const js=$('landCode').textContent+'\n'+
  'function sqnum(x){return x*x}\n'+
@@ -5679,17 +5694,52 @@ Forest.prototype.preloadLand=function(){
    this.loadingGround.delete(key);
    if(!this.land.has(key)&&abs(tile-this.groundWindow)<=((key&1)?17:11))this.supply.set(key,e.data.mesh)
   };
-  worker.onerror=()=>{
-   worker.terminate();
+  worker.onerror=event=>{
+   event.preventDefault();worker.terminate();
    if(this.groundWorker===worker){this.groundWorker=null;this.loadingGround.clear()}
   };
   this.lookAhead(0)
  }catch{}finally{URL.revokeObjectURL(url)}
 };
+// On older WebViews the WebGL context is present but a Worker may be
+// missing or disallowed. Fill the same tiles a few rows per rendered frame.
+// Keep only three additional tile pairs in either direction.
+Forest.prototype.feedLand=function(index){
+ const job=this.tilePrep;
+ if(!job)return;
+ if(job.index!==index){
+  job.index=index;
+  const queue=[];
+  for(let d=1;d<=3;d++)for(let dir of [1,-1])for(let far of [0,1]){
+   const edge=far?10:4,tile=index+dir*(edge+d),key=tile*2+far;
+   if(tile>=-edge&&tile<=floor(END/CHUNK)+edge&&!this.land.has(key))queue.push(key)
+  }
+  for(const k of this.supply.keys())if(!queue.includes(k))this.supply.delete(k);
+  job.queue=queue.filter(k=>!this.supply.has(k));
+  const pos=job.queue.indexOf(job.key);
+  if(pos<0)job.task=null;
+  else if(pos>0)job.queue.unshift(job.queue.splice(pos,1)[0])
+ }
+ if(!job.queue.length)return;
+ const until=performance.now()+.96;
+ for(let n=0;n<6&&job.queue.length;n++){
+  if(!job.task){
+   const key=job.key=job.queue[0];
+   job.task=groundRows(floor(key/2)*CHUNK,Boolean(key&1),true)
+  }
+  const item=job.task.next();
+  if(item.done){
+   if(!this.land.has(job.key))this.supply.set(job.key,item.value);
+   job.queue.shift();job.task=null;break
+  }
+  if(performance.now()>=until)break
+ }
+};
 // Keep only unconsumed tiles on either side of the active GPU window.
 // A U-turn or restart can refill them without storing the whole road.
 Forest.prototype.lookAhead=function(index){
- if(!this.groundWorker||this.groundWindow===index)return;
+ if(!this.groundWorker){if(this.tilePrep)this.feedLand(index);return}
+ if(this.groundWindow===index)return;
  this.groundWindow=index;
  const list=[];
  for(let key of this.supply.keys()){
@@ -6470,7 +6520,7 @@ function updateGarage(game){
  $('coverInk').src=artURL(game.images['ink'+game.route+'.webp']);
  $('view').setAttribute('aria-label','驾驶理想 '+m.name+' '+m.edition+'，从'+r.name+'前往'+r.to);
  $all('#lighting button').forEach((b,i)=>b.textContent=r.lights[i]);
- write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.0');
+ write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.0.1');
  setIcon('sprig',game.route===0?'sprig':game.route===1?'mail':'ridge')
 }
 function setDisplay(game){

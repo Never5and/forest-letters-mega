@@ -2,9 +2,9 @@
 
 雨刚停，树叶还在滴水。带上一封信，挑一辆车，去林中小屋、海旁邮局、白沙灯塔，或雪岭上的驿站。
 
-**[立即试玩](https://never5and.github.io/forest-letters-mega/?v=2)**　·　[下载单文件离线版](https://github.com/Never5and/forest-letters-mega/releases/download/v2.0.0/forest-letters-four-seasons.html)　·　[观看四季短片](https://github.com/Never5and/forest-letters-mega/releases/download/v2.0.0/forest-letters-four-seasons.mp4)　·　[发行说明](https://github.com/Never5and/forest-letters-mega/releases/tag/v2.0.0)
+**[立即试玩](https://never5and.github.io/forest-letters-mega/?v=201)**　·　[下载单文件离线版](https://github.com/Never5and/forest-letters-mega/releases/download/v2.0.1/forest-letters-four-seasons.html)　·　[观看四季短片](https://github.com/Never5and/forest-letters-mega/releases/download/v2.0.0/forest-letters-four-seasons.mp4)　·　[发行说明](https://github.com/Never5and/forest-letters-mega/releases/tag/v2.0.1)
 
-[![林间来信 · 四季，点击进入游戏](docs/screenshots/00.jpg)](https://never5and.github.io/forest-letters-mega/?v=2)
+[![林间来信 · 四季，点击进入游戏](docs/screenshots/00.jpg)](https://never5and.github.io/forest-letters-mega/?v=201)
 
 ## 选一条路线
 
@@ -47,15 +47,15 @@
 | 理想 i6 Max | 246,820 | 246,820 |
 | 理想 L9 Livis | 301,827 | 301,827 |
 
-「优先 60 帧」默认开启。渲染器按负载调整内部像素数、反射刷新频率与抗锯齿方式，保留所选模型与贴图。打开「显示帧率」可查看实时帧率、内部尺寸，以及暂停或到达后的平均帧率和 P95 帧时。
+「优先 60 帧」默认开启。渲染器按负载调整内部像素数、反射刷新频率与抗锯齿方式，保留所选模型与贴图。在不支持后台线程的浏览器里，地形会提前分帧生成。打开「显示帧率」可查看实时帧率、内部尺寸，以及暂停或到达后的平均帧率和 P95 帧时。
 
 在本机试一程　[精细档](https://never5and.github.io/forest-letters-mega/?route=forest&car=mega&quality=fine&fps=1)　·　[原模档](https://never5and.github.io/forest-letters-mega/?route=forest&car=mega&quality=original&fps=1)　·　[测试数据和适用范围](docs/性能测试.md)
 
 ## 在另一台设备打开
 
-用手机扫描下方二维码，或把[试玩链接](https://never5and.github.io/forest-letters-mega/?v=2)复制到支持 WebGL 2 的浏览器。二维码直接指向本项目的 GitHub Pages。
+用手机扫描下方二维码，或把[试玩链接](https://never5and.github.io/forest-letters-mega/?v=201)复制到支持 WebGL 2 的浏览器。二维码直接指向本项目的 GitHub Pages。
 
-<a href="https://never5and.github.io/forest-letters-mega/?v=2"><img src="docs/play.png" width="153" height="153" alt="林间来信 · 四季在线试玩二维码"></a>
+<a href="https://never5and.github.io/forest-letters-mega/?v=201"><img src="docs/play.png" width="153" height="153" alt="林间来信 · 四季在线试玩二维码"></a>
 
 ## 构建
 

@@ -34,7 +34,7 @@ function roadProfile(s,d){
  if(d>0)earth=mix(earth,-4.18+.18*noise(s*.22,d*.14),smooth(68,33,abs(s-292))*smooth(8,19,d));
  return earth
 }
-function routeGround(s0,far){
+function* routeGround(s0,far,split){
  let m=new MeshData();
  if(MAP===NIGHT){
   m.grid(4,12,(u,t)=>{
@@ -48,12 +48,19 @@ function routeGround(s0,far){
  let coords=half.slice(1).reverse().map(x=>-x).concat(half);
  if(MAP===COAST)coords=coords.filter(d=>d<=21);
  const nx=coords.length-1,nz=far?16:134;
- m.grid(nx,nz,(u,t,i,j)=>{
-  let s=s0+t*CHUNK,d=coords[i],x=centre(s)+d,y=roadProfile(s,d),a=abs(d);
-  let edge=smooth(width(s)-.56,width(s)+1.87,a);
-  m.v([x,y,-s],up,d,s,[edge,noise(x*.36,s*.24),0],clamp(.94+.12*(y-rise(s)),.56,1))
- });
+ for(let j=0;j<=nz;j++){
+  const t=j/nz;
+  for(let i=0;i<=nx;i++){
+   let s=s0+t*CHUNK,d=coords[i],x=centre(s)+d,y=roadProfile(s,d),a=abs(d);
+   let edge=smooth(width(s)-.56,width(s)+1.87,a);
+   m.v([x,y,-s],up,d,s,[edge,noise(x*.36,s*.24),0],clamp(.94+.12*(y-rise(s)),.56,1));
+   if(i&&j){const k=j*(nx+1)+i;m.quad(k-nx-2,k-nx-1,k,k-1)}
+  }
+  if(split&&j%3===2)yield
+ }
+ if(split)yield;
  m.recalc();
+ if(split)yield;
  for(let j of [0,nz]){
   let s=s0+j*CHUNK/nz;
   for(let i=0;i<=nx;i++){
@@ -72,6 +79,7 @@ function routeGround(s0,far){
    if(i)m.quad(base-1,base,k+i,k+i-1)
   }
  }
+ if(split)yield;
  return groundPatches(m,nx,nz)
 }
 

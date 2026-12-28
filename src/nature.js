@@ -50,7 +50,10 @@ function wet(s,d){
  return clamp((patch+p+.145)*1.07)*smooth(w,w-1,a)*smooth(SPAN,SPAN+2,abs(s-BR))
 }
 function makeGround(s0,isFar=false){
- if(MAP)return routeGround(s0,isFar);
+ return groundRows(s0,isFar,false).next().value
+}
+function* groundRows(s0,isFar,split){
+ if(MAP)return yield* routeGround(s0,isFar,split);
  const steps=isFar?9:66,crossway=[];
  for(let tier of [[0,5,isFar?8:31],[5,10,isFar?4:14],[10,21,isFar?4:10],[21,55,isFar?4:8],[55,104,3]]){
   for(let j=0;j<tier[2];j++)crossway.push(mix(tier[0],tier[1],j/tier[2]));
@@ -69,8 +72,11 @@ function makeGround(s0,isFar=false){
    r.v([x,h,-s],up,d,s,[bank,moss,wet(s,d)],occ);
    if(j&&i){let k=j*w+i;r.quad(k-w-1,k-w,k,k-1)}
   }
+  if(split&&j%3===2)yield
  }
+ if(split)yield;
  r.recalc();
+ if(split)yield;
  for(let j of [0,steps]){
   let s=s0+CHUNK*j/steps;
   for(let i=0;i<w;i++){
@@ -79,6 +85,7 @@ function makeGround(s0,isFar=false){
    let N=unit([nx,2*e,nz]);r.a[k+3]=N[0];r.a[k+4]=N[1];r.a[k+5]=N[2]
   }
  }
+ if(split)yield;
  return groundPatches(r,w-1,steps)
 }
 // All instanced tree prototypes have a visible twisting buttress base, divergent roots and branches.

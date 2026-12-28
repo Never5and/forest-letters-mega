@@ -22,7 +22,7 @@ Forest.prototype.disposeScene=function(){
  this.water?.drop();this.water=null;
  if(this.T.heights){g.deleteTexture(this.T.heights);delete this.T.heights}
  this.terrainTask=(this.terrainTask||0)+1;
- this.supply?.clear();this.groundWorker?.terminate();this.groundWorker=null;
+ this.tilePrep=null;this.supply?.clear();this.groundWorker?.terminate();this.groundWorker=null;
  this.extras?.drop();this.extras=null;
  if(this.T.needles){g.deleteTexture(this.T.needles);delete this.T.needles}
  this.traces?.drop();this.traces=null;
