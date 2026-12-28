@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#132920">
+<meta name="description" content="驾驶理想 MEGA 穿过雨后的森林，给溪畔小屋送一封信。">
+<title>林间来信 ‧ MEGA</title>
+<style>/*style.css*/</style></head>
+<body data-page="load">
+<canvas id="view" aria-label="驾驶理想 MEGA 穿过林道"></canvas>
+<div id="shade"></div>
+<header id="toolbar">
+ <button class="disc" id="lens" aria-label="切换镜头" title="切换镜头   C" data-ico="camera"></button>
+ <button class="disc" id="shoot" aria-label="拍照模式" title="拍照模式   P" data-ico="frame"></button>
+ <button class="disc" id="sound" aria-label="声音开关" title="声音开关   M" data-ico="speaker"></button>
+ <button class="disc" id="expand" aria-label="全屏" title="全屏   F" data-ico="expand"></button>
+ <button class="disc" id="pref" aria-label="设置" title="设置" data-ico="settings"></button>
+ <button class="disc" id="rest" aria-label="暂停" title="暂停   Esc" data-ico="pause"></button>
+</header>
+<div id="home" class="page">
+ <div class="welcome">
+  <div class="eyebrow"><i data-ico="mail"></i><span>LETTERS FROM THE WOODS</span></div>
+  <h1>林间来信</h1>
+  <p class="lead">雨停了。给溪畔小屋送一封信吧。</p>
+  <div class="choices">
+   <button class="paper" id="go">开始驾驶<i data-ico="right"></i></button>
+   <button class="ghost" id="tour"><i data-ico="play"></i>自动巡游</button>
+  </div>
+ </div>
+ <div id="edition"><i data-ico="ridge"></i><span>理想 MEGA Home</span><span class="sep"></span>晨露林道<span class="routeSize">458 m</span></div>
+</div>
+<section id="gameplay" class="page">
+ <div id="route">
+  <i class="routeMark" data-ico="mail"></i>
+  <div class="routeBox">
+   <span id="area">晨露林道</span>
+   <div id="thread"><div id="trail"></div><div id="tip"></div></div>
+  </div>
+  <span id="metres">458 m</span>
+ </div>
+ <div id="speedo">
+  <div class="readout"><span id="speed">0</span><div class="speedUnit"><b id="gear">D</b>km/h</div></div>
+  <button id="pilot"><i data-ico="wheel"></i><span>自动巡游</span></button>
+ </div>
+ <div id="hint"><span><kbd>W</kbd> 加速</span><span><kbd>S</kbd> 制动 / 倒车</span><span><kbd>A</kbd> <kbd>D</kbd> 转向</span><span><kbd>P</kbd> 拍照</span></div>
+ <div class="touchGroup" id="steering">
+  <button class="pad" data-hold="left" aria-label="向左" data-ico="left"></button>
+  <button class="pad" data-hold="right" aria-label="向右" data-ico="right"></button>
+ </div>
+ <div class="touchGroup" id="pedals">
+  <button class="pad pedal" data-hold="slow" aria-label="刹车及倒车" data-ico="brake"></button>
+  <button class="pad pedal thrust" data-hold="gas" aria-label="加速" data-ico="pedal"></button>
+ </div>
+ <div class="touchGroup" id="gearMini"><button id="pilotMini"></button><span id="miniReadout"></span></div>
+</section>
+<div id="notice" role="status"></div>
+<section id="photo" class="page">
+ <button class="disc" id="returnPhoto" aria-label="退出拍照" title="退出拍照   Esc" data-ico="x"></button>
+ <span id="photoLabel">拖动环视　·　滚动或双指缩放</span>
+ <div id="photoBar">
+  <label>景深<input type="range" min="0" max="170" value="100" id="aperture"></label>
+  <label>焦点<input type="range" min="-400" max="650" value="0" id="focal"></label>
+  <label>曝光<input type="range" min="50" max="170" value="100" id="ev"></label>
+  <button class="ghost" id="resetLens" data-ico="reset" title="复位" aria-label="复位"></button>
+  <button class="paper" id="savePhoto"><i data-ico="camera"></i>保存照片</button>
+ </div>
+</section>
+<section id="interrupt" class="page overlay">
+ <div class="menu" id="pauseMenu">
+  <div class="eyebrow"><i data-ico="sprig"></i>林间小憩</div>
+  <h2 id="pauseTitle">晨露林道</h2>
+  <p id="pauseDesc"></p>
+  <button class="paper" id="resume">继续旅程<i data-ico="right"></i></button>
+  <button class="line" id="swap">自动巡游</button>
+  <button class="line" id="settings">画面与声音</button>
+  <button class="line" id="restart">重新出发</button>
+  <button class="line" id="leave">返回林口</button>
+ </div>
+</section>
+<section id="settingsPage" class="page overlay">
+ <div class="options">
+  <div class="optTop"><h2>旅途设置</h2><button class="disc" id="close" data-ico="x" aria-label="关闭设置"></button></div>
+  <div class="form">
+   <div class="row wide"><span>画质</span><div class="switch" id="gfx"><button data-v="0">流畅</button><button data-v="1">均衡</button><button data-v="2">精细</button><button data-v="3" title="完整 MEGA 模型，建议独立显卡">原模</button></div></div>
+   <div class="row wide"><span>光线</span><div class="switch" id="lighting"><button data-v="0">雨后晨光</button><button data-v="1">林间夕照</button></div></div>
+   <label class="row">移轴景深<input id="focusRange" type="range" min="0" max="170"></label>
+   <label class="row">音乐<input id="musicLevel" type="range" min="0" max="100"></label>
+   <label class="row">环境音<input id="airLevel" type="range" min="0" max="100"></label>
+   <label class="row">转向辅助<input id="helpSteer" type="checkbox"></label>
+   <label class="row">触屏按键<input id="useTouch" type="checkbox"></label>
+   <label class="row">日间照明<input id="lamps" type="checkbox"></label>
+  </div>
+  <div class="legend">
+   <span>WASD 或方向键驾驶　空格刹停　R 回正</span>
+   <span>T 巡游　C 镜头　P 拍照　H 隐藏界面</span>
+   <span>V 巡游运镜　L 车灯　F 全屏　M 静音</span>
+  <span>支持触屏和手柄，巡游时按方向或油门即可接管</span>
+  </div>
+  <footer>理想 MEGA Home 2026　·　Powered by Poly Haven</footer>
+ </div>
+</section>
+<section class="page" id="done">
+ <div class="message">
+  <div class="eyebrow"><i data-ico="mail"></i><span>溪畔小屋 已签收</span></div>
+  <h2>信，送到了。</h2>
+  <p>谢谢你来。屋里刚好煮了茶。</p>
+  <div id="receipt"></div>
+  <div class="choices">
+   <button id="again" class="paper">再走一遍<i data-ico="reset"></i></button>
+   <button id="backHome" class="ghost">回到林口</button>
+  </div>
+ </div>
+</section>
+<div id="load">
+ <div id="loadingTile">
+ <div data-ico="sprig" id="sprig"></div>
+ <div id="loadingTitle">林间来信</div>
+ <div id="loadingLine"><span></span></div>
+ <div id="loadingText">正在准备林道</div>
+ <button id="retry" class="ghost" hidden>重新加载</button>
+ </div>
+</div>
+<script>
+/*math.js*/
+/*shaders.js*/
+/*nature.js*/
+/*scene.js*/
+/*renderer.js*/
+/*drive.js*/
+/*audio.js*/
+/*ui.js*/
+/*main.js*/
+</script><script type="application/json" id="files">/*assets*/</script></body></html>
