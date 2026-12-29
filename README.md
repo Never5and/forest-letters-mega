@@ -2,9 +2,11 @@
 
 小路拐弯的地方，有顶红蘑菇帽在动。开近一点，理想同学会朝你挥挥手，一跃跳上车顶。
 
-**[立即试玩](https://never5and.github.io/forest-letters-mega/?v=230)**　·　[下载单文件离线版](https://github.com/Never5and/forest-letters-mega/releases/download/v2.3.0/forest-letters-four-seasons.html)　·　[看同行短片](https://never5and.github.io/forest-letters-mega/docs/companions.mp4?v=230)　·　[发行说明](https://github.com/Never5and/forest-letters-mega/releases/tag/v2.3.0)
+**[立即试玩](https://never5and.github.io/forest-letters-mega/?v=231)**　·　[下载单文件离线版](https://github.com/Never5and/forest-letters-mega/releases/download/v2.3.1/forest-letters-four-seasons.html)　·　[看同行短片](https://never5and.github.io/forest-letters-mega/docs/companions.mp4?v=231)　·　[发行说明](https://github.com/Never5and/forest-letters-mega/releases/tag/v2.3.1)
 
-[![你的理想来信，请查收，点击进入游戏](docs/screenshots/00.jpg)](https://never5and.github.io/forest-letters-mega/?v=230)
+[![你的理想来信，请查收，点击进入游戏](docs/screenshots/00.jpg)](https://never5and.github.io/forest-letters-mega/?v=231)
+
+在抖音、小红书或微信视频号搜索 **拉少年下水**。点一下[主菜单左上角的署名](docs/menu.jpg)，就能复制名字。
 
 ## 顺路接四位理想同学
 
@@ -38,24 +40,24 @@ i6 和 L9 Livis 的前挡能透出座椅与仪表台，后窗和天幕保留深�
 
 ## 香港雨夜
 
-[开 MEGA 看霓虹倒影](https://never5and.github.io/forest-letters-mega/?v=230&route=hk&car=mega&quality=original)　·　[换 i6 看电车](https://never5and.github.io/forest-letters-mega/?v=230&route=hk&car=i6&quality=fine)　·　[用 L9 拍雨夜](https://never5and.github.io/forest-letters-mega/?v=230&route=hk&car=l9&quality=fine)
+[开 MEGA 看霓虹倒影](https://never5and.github.io/forest-letters-mega/?v=231&route=hk&car=mega&quality=original)　·　[换 i6 看电车](https://never5and.github.io/forest-letters-mega/?v=231&route=hk&car=i6&quality=fine)　·　[用 L9 拍雨夜](https://never5and.github.io/forest-letters-mega/?v=231&route=hk&car=l9&quality=fine)
 
 开到电车站附近，慢慢转动镜头，留意侧窗上掠过的灯箱。即使停在路边，驶过的电车也会映进玻璃。车漆和车窗在每个绘制帧使用同一时刻的街景，湿路上的灯带则跟随镜头、车头朝向和刹车变化。
 
 行驶时，车窗和车漆沿倒影移动的方向做短曝光采样。转动镜头时，采样方向也随之改变。抗锯齿使用的微小偏移会从高光和雨珠的计算中扣除，减轻静止时玻璃上的闪烁。拍照时固定在按下快门的时刻。
 
-[查看 2.1 版街景对比](https://never5and.github.io/forest-letters-mega/docs/compare.html?v=230)　·　[逐帧看侧窗](https://never5and.github.io/forest-letters-mega/docs/compare.html?v=230#glass)
+[查看 2.1 版街景对比](https://never5and.github.io/forest-letters-mega/docs/compare.html?v=231)　·　[逐帧看侧窗](https://never5and.github.io/forest-letters-mega/docs/compare.html?v=231#glass)
 
 ## 选一条路线
 
 出发前可以自由换车，天气和光线在右上角设置里切换。选「自动巡游」跟着镜头看完整段风景，也可以按住油门自己开。
 
-| [晨露林道 · MEGA Home](https://never5and.github.io/forest-letters-mega/?v=230&route=forest&car=mega) | [香港雨夜 · L9 Livis](https://never5and.github.io/forest-letters-mega/?v=230&route=hk&car=l9) |
+| [晨露林道 · MEGA Home](https://never5and.github.io/forest-letters-mega/?v=231&route=forest&car=mega) | [香港雨夜 · L9 Livis](https://never5and.github.io/forest-letters-mega/?v=231&route=hk&car=l9) |
 | --- | --- |
-| [![雨后的林间小路](docs/screenshots/01.jpg)](https://never5and.github.io/forest-letters-mega/?v=230&route=forest&car=mega) | [![霓虹照亮 L9 Livis 车身与路面](docs/screenshots/02.jpg)](https://never5and.github.io/forest-letters-mega/?v=230&route=hk&car=l9) |
+| [![雨后的林间小路](docs/screenshots/01.jpg)](https://never5and.github.io/forest-letters-mega/?v=231&route=forest&car=mega) | [![霓虹照亮 L9 Livis 车身与路面](docs/screenshots/02.jpg)](https://never5and.github.io/forest-letters-mega/?v=231&route=hk&car=l9) |
 | 听见溪水后，慢慢开上木桥。约 458 米。 | 跟着电车穿过北角风格的夜市。约 433 米。 |
-| **[落日沙滩 · i6 Max](https://never5and.github.io/forest-letters-mega/?v=230&route=coast&car=i6)** | **[雪岭松林 · L9 Livis](https://never5and.github.io/forest-letters-mega/?v=230&route=snow&car=l9)** |
-| [![落日下的沙滩和车辙](docs/screenshots/03.jpg)](https://never5and.github.io/forest-letters-mega/?v=230&route=coast&car=i6) | [![松林、雪路和压实的轮印](docs/screenshots/04.jpg)](https://never5and.github.io/forest-letters-mega/?v=230&route=snow&car=l9) |
+| **[落日沙滩 · i6 Max](https://never5and.github.io/forest-letters-mega/?v=231&route=coast&car=i6)** | **[雪岭松林 · L9 Livis](https://never5and.github.io/forest-letters-mega/?v=231&route=snow&car=l9)** |
+| [![落日下的沙滩和车辙](docs/screenshots/03.jpg)](https://never5and.github.io/forest-letters-mega/?v=231&route=coast&car=i6) | [![松林、雪路和压实的轮印](docs/screenshots/04.jpg)](https://never5and.github.io/forest-letters-mega/?v=231&route=snow&car=l9) |
 | 沿着退潮的海岸，在沙地留下车辙。约 437 米。 | 绕过冰湖，到亮着灯的驿站。约 451 米。 |
 
 四张照片由游戏的 WebGL 渲染器拍摄。香港街区以北角为灵感，路线与店铺为原创设计。
@@ -79,7 +81,7 @@ i6 和 L9 Livis 的前挡能透出座椅与仪表台，后窗和天幕保留深�
 
 ## 画质和连屏
 
-[![L9 Livis 驶过香港夜市，32∶9 连屏靠右取景，转向、车速和踏板集中在右半屏](docs/screenshots/05.jpg)](https://never5and.github.io/forest-letters-mega/?v=230&route=hk&car=l9)
+[![L9 Livis 驶过香港夜市，32∶9 连屏靠右取景，转向、车速和踏板集中在右半屏](docs/screenshots/05.jpg)](https://never5and.github.io/forest-letters-mega/?v=231&route=hk&car=l9)
 
 「大连屏取景」可在左屏、居中和右屏之间切换。32∶9 默认将驾驶主体和触控区域放在右半屏，让车身避开拼缝。
 
@@ -93,15 +95,15 @@ i6 和 L9 Livis 的前挡能透出座椅与仪表台，后窗和天幕保留深�
 
 「优先 60 帧」默认开启。渲染器按负载调整内部像素数、平面反射的刷新间隔与抗锯齿方式，保留所选模型与贴图。在不支持后台线程的浏览器里，地形会提前分帧生成。打开「显示帧率」可查看实时帧率、内部尺寸，以及暂停或到达后的平均帧率和 P95 帧时。
 
-在本机试一程　[精细档](https://never5and.github.io/forest-letters-mega/?v=230&route=forest&car=mega&quality=fine&fps=1)　·　[原模档](https://never5and.github.io/forest-letters-mega/?v=230&route=forest&car=mega&quality=original&fps=1)　·　[测试数据和适用范围](docs/性能测试.md)
+在本机试一程　[精细档](https://never5and.github.io/forest-letters-mega/?v=231&route=forest&car=mega&quality=fine&fps=1)　·　[原模档](https://never5and.github.io/forest-letters-mega/?v=231&route=forest&car=mega&quality=original&fps=1)　·　[测试数据和适用范围](docs/性能测试.md)
 
 在车内游玩前，请先停好车。公开测试使用桌面显卡和连屏视口，实际车机的帧率取决于设备和浏览器。
 
 ## 在另一台设备打开
 
-用手机扫描下方二维码，或把[试玩链接](https://never5and.github.io/forest-letters-mega/?v=230)复制到支持 WebGL 2 的浏览器。二维码直接指向本项目的 GitHub Pages。
+用手机扫描下方二维码，或把[试玩链接](https://never5and.github.io/forest-letters-mega/?v=231)复制到支持 WebGL 2 的浏览器。二维码直接指向本项目的 GitHub Pages。
 
-<a href="https://never5and.github.io/forest-letters-mega/?v=230"><img src="docs/play.png" width="153" height="153" alt="你的理想来信，请查收在线试玩二维码"></a>
+<a href="https://never5and.github.io/forest-letters-mega/?v=231"><img src="docs/play.png" width="153" height="153" alt="你的理想来信，请查收在线试玩二维码"></a>
 
 ## 构建
 

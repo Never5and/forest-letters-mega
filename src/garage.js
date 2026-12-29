@@ -51,7 +51,32 @@ class GaragePreview{
 function artURL(file){
  return file.startsWith('./')?file:'data:image/webp;base64,'+file
 }
+// Keep the feedback inside the credit so it never covers the title or driving HUD.
+function bindCreator(){
+ const button=$('creator'),status=$('creatorStatus');
+ let clear;
+ button.onclick=async()=>{
+  const name=$('creatorName').textContent;
+  let copied=false;
+  if(navigator.clipboard?.writeText){
+   try{await navigator.clipboard.writeText(name);copied=true}catch{}
+  }else{
+   // Local files and older in-car browsers may lack the Clipboard API.
+   const field=document.createElement('input');
+   field.readOnly=true;field.value=name;field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none;user-select:text';
+   document.body.appendChild(field);
+   try{field.select();copied=document.execCommand('copy')}catch{}
+   finally{field.remove();button.focus({preventScroll:true})}
+  }
+  clearTimeout(clear);
+  if(document.body.dataset.page!=='home')return;
+  status.textContent=copied?'已复制':'复制未成功';
+  button.classList.add('feedback');
+  clear=setTimeout(()=>{button.classList.remove('feedback');status.textContent=''},1450)
+ }
+}
 function bindGarage(game,files){
+ bindCreator();
  game.images=files;game.preview=new GaragePreview(game);
  const select=(container,row,v,label)=>{
   let b=document.createElement('button');b.dataset.v=v;b.setAttribute('aria-label',label);
@@ -87,7 +112,7 @@ function updateGarage(game){
 
  $('view').setAttribute('aria-label','驾驶理想 '+m.name+' '+m.edition+'，从'+r.name+'前往'+r.to);
  $all('#lighting button').forEach((b,i)=>b.textContent=r.lights[i]);
- write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　车顶同行版 2.3.0');
+ write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　车顶同行版 2.3.1');
  setIcon('sprig',game.route===0?'sprig':game.route===1?'mail':'ridge')
 }
 function setDisplay(game){
