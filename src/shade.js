@@ -17,7 +17,7 @@ uniform float usable;
  if(usable>.0){
   vec3 world=observer+(rays*vec3(vUV*2.-1.,1.))*dist;
   vec3 local=(vehicleInv*vec4(world,1.)).xyz;
-  bool vehicle=abs(local.x)<1.13&&abs(local.z)<2.73&&local.y>0.047&&local.y<2.04;
+  bool vehicle=abs(local.x)<1.13&&abs(local.z)<2.73&&local.y>0.047&&local.y<2.72;
   vec4 clip=vehicle?prevCar*vec4(local,1.):prevFrame*vec4(world,1.);
   vec2 st=clip.xy/max(.1,clip.w)*.5+.5-subpixel;
   vec4 hist=texture(historyColor,st);
@@ -59,10 +59,6 @@ Forest.prototype.resetTemporal=function(){
  this.lastShot=null;
  this.release('historyA');this.release('historyB');
  if(!this.temporal)return;
- if(!this.P.resolve){
-  this.P.resolve=new Pipeline(this.g,'travel samples',GLSL.screen,GLSL.resolve);
-  this.P.present=new Pipeline(this.g,'reconstruction',GLSL.screen,GLSL.present)
- }
  this.target('historyA',this.width,this.height,0,false,true);
  this.target('historyB',this.width,this.height,0,false,true)
 };

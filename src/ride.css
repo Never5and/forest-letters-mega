@@ -1,0 +1,35 @@
+/* The progress line includes the physical position of all four stops. */
+#stops i{display:block;position:absolute;top:1px;width:6px;height:6px;transform:translate(-50%,-50%) rotate(45deg);border:1.2px solid #fffbe4;background:#344039;box-shadow:0 1px 3px #0b140e7d;border-radius:1px}
+#stops .on{background:var(--gold);border-color:var(--gold)}
+#riderMeter,#catchNote{display:flex;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#riderMeter{gap:.35em;font:clamp(16px,1.19vw,22px) Georgia,serif;border-left:1px solid #fff4d585;padding-left:.76em;line-height:1.15}
+#riderMeter svg{color:var(--gold);width:1.53em;height:1.34em;filter:drop-shadow(0 1px 3px #14160e78)}
+#catchNote{position:absolute;left:50%;bottom:16%;font-size:clamp(14px,1.37vw,25px);letter-spacing:.06em;gap:1em;color:#fffaeb;background:rgba(var(--sceneTint),.8);padding:.64em .84em .64em 1.12em;border-radius:2em;box-shadow:inset 0 0 0 1px #fffcdf30,0 4px 20px #12141529;pointer-events:none;opacity:0;transform:translate(-50%,0)}
+#catchNote b{font-weight:600;margin-right:.36em;color:var(--gold)}
+#catchNote em{font:1.05em Georgia,serif;padding:.15em .59em;border-radius:1em;background:#fffae925}
+#catchNote.show{animation:aboard 2.12s ease both}
+@keyframes aboard{
+ 0%{opacity:0;transform:translate(-50%,.71em) scale(.96)}
+ 12%,80%{opacity:1;transform:translate(-50%,0) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-.58em)}
+}
+@media(min-aspect-ratio:47/20){#riderMeter{font-size:clamp(16px,2.6vh,42px)}#catchNote{font-size:clamp(13px,2.15vh,31px)}}
+@media(max-width:790px),(max-height:500px){#riderMeter{font-size:14px;gap:.21em;padding-left:.41em}#catchNote{font-size:13px;bottom:19%}}
+@media(max-width:530px){
+ #riderMeter{position:absolute;top:calc(100% + 8px);padding-left:0;border:none}
+ #liveFps{top:calc(var(--padY) + 72px)}
+ #catchNote{bottom:26%}
+}
+
+/* The preview is between the real-time canvas and the normal home HUD.
+   Changing the choice never takes input ownership away from the menu. */
+#garageFrame{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .16s ease-out;visibility:visible}
+#garageFrame.present{transition:none;opacity:1}
+#garageFrame img{display:block;position:absolute;left:var(--anchor-x);top:var(--anchor-y);transform:translate(calc(-1 * var(--anchor-x)),calc(-1 * var(--anchor-y)));width:var(--plate-w);height:var(--plate-h);max-width:none}
+body:is([data-page=drive],[data-page=arrive],[data-page=photo],[data-page=pause]) #garageFrame{display:none}
+#go[aria-busy=true] i,#tour[aria-busy=true] i{width:1.1em;height:1.1em;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:prepareSpin .81s linear infinite}
+#go[aria-busy=true] svg,#tour[aria-busy=true] svg{display:none}
+@keyframes prepareSpin{to{transform:rotate(360deg)}}
+
+#postcards button{transition:transform .19s ease}
+#fleet button.current,#postcards button.current img{transition-delay:0s}

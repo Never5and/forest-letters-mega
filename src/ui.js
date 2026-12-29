@@ -166,7 +166,7 @@ function bindInterface(game){
   let value=+b.dataset.v;
   if(id==='gfx')game.detail(value);
   else if(id==='display'){game.display=value;setDisplay(game)}
-  else game.light=value;
+  else{game.light=value;game.preview?.resize()}
   selected(id,value);game.dirty=true;game.store()
  });
  selected('gfx',game.quality);selected('lighting',game.light);

@@ -34,7 +34,7 @@ class WheelMarks{
   let density=g.getParameter(g.MAX_TEXTURE_SIZE)>=4096?40:20;
   this.w=96*density;this.h=84*density;
   this.buf=mat(96*8);this.n=0;
-  this.program=r.P.contact||(r.P.contact=new Pipeline(g,'track contact',GLSL.trackVertex,GLSL.trackInk));
+  this.program=r.P.contact;
   this.vao=g.createVertexArray();this.vbo=g.createBuffer();
   g.bindVertexArray(this.vao);g.bindBuffer(g.ARRAY_BUFFER,this.vbo);
   g.enableVertexAttribArray(0);g.vertexAttribPointer(0,4,g.FLOAT,false,16,0);

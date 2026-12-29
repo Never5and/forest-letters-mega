@@ -316,7 +316,8 @@ function winterLight(){
 }
 
 function createAlps(w,r){
- spruceTexture(r);w.spec.lights=[];w.spec.chimneys=[];
+ if(r)spruceTexture(r);
+ w.spec.lights=[];w.spec.chimneys=[];
  const {at,put,define,random:R}=w, cool=()=>mul([.945,.98,1.031],R(.899,1.061));
  define('lodgeA',chalet(0),164,'prop',9.8);
  define('lodgeB',chalet(1),163,'prop',9.8);

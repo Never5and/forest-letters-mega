@@ -73,7 +73,7 @@ class Weather{
  constructor(r){
   const g=this.g=r.g;
   this.vao=g.createVertexArray();this.vbo=g.createBuffer();this.r=r;
-  this.P=r.P.precip||(r.P.precip=new Pipeline(g,'precipitation',GLSL.flurry,GLSL.speck));
+  this.P=r.P.precip;
   const R=rnd(6770+MAP),seeds=mat(4*18000);
   for(let i=0;i<seeds.length;i++)seeds[i]=R();
   g.bindVertexArray(this.vao);g.bindBuffer(g.ARRAY_BUFFER,this.vbo);

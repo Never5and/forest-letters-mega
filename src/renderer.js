@@ -2,24 +2,34 @@ class Pipeline{
  constructor(gl,label,vsrc,fsrc,flags=''){
   this.g=gl;this.p=gl.createProgram();this.loc={};this.label=label;
   this.cache=Object.create(null);
+  // Queue both stages and link without synchronously waiting on each
+  // individual shader. Locations are resolved once linking has finished.
+  this.stages=[];
   for(let [type,code] of [[gl.VERTEX_SHADER,vsrc],[gl.FRAGMENT_SHADER,fsrc]]){
-   let s=gl.createShader(type),source=GLSL.head+flags+code;
-   gl.shaderSource(s,source);gl.compileShader(s);
-   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){
-    let info=gl.getShaderInfoLog(s);
-    let line=+(info.match(/ERROR: 0:(\d+)/)||[])[1];
-    throw new Error(label+'  '+info+'\n'+source.split('\n').slice(max(0,line-5),line+6).join('\n'))
-   }
-   gl.attachShader(this.p,s);gl.deleteShader(s)
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,GLSL.head+flags+code);gl.compileShader(shader);
+   gl.attachShader(this.p,shader);this.stages.push(shader)
   }
-  gl.linkProgram(this.p);if(!gl.getProgramParameter(this.p,gl.LINK_STATUS))throw new Error(label+'  '+gl.getProgramInfoLog(this.p));
+  gl.linkProgram(this.p)
+ }
+ finish(){
+  if(!this.stages)return;
+  const gl=this.g;
+  if(!gl.getProgramParameter(this.p,gl.LINK_STATUS)){
+   const info=this.stages.map(s=>gl.getShaderInfoLog(s)).join('\n');
+   throw new Error(this.label+'  '+info+' '+gl.getProgramInfoLog(this.p))
+  }
+  for(let shader of this.stages){
+   gl.detachShader(this.p,shader);gl.deleteShader(shader)
+  }
+  this.stages=null;
   const count=gl.getProgramParameter(this.p,gl.ACTIVE_UNIFORMS);
   for(let i=0;i<count;i++){
    let q=gl.getActiveUniform(this.p,i),key=q.name.replace('[0]','');
    this.loc[key]=[gl.getUniformLocation(this.p,q.name),q.type]
   }
  }
- use(){this.g.useProgram(this.p);return this}
+ use(){if(this.stages)this.finish();this.g.useProgram(this.p);return this}
  set(k,v){
   let l=this.loc[k];if(!l)return this;
   if(typeof v==='number'){if(this.cache[k]===v)return this;this.cache[k]=v}
@@ -129,13 +139,9 @@ class Forest{
   this.frame=0;
   this.draws=0;this.tris=0;
  }
- topography(){
-  if(MAP===COAST)return shoreAtlas(this);
-  const g=this.g,W=288,H=1136,field=mat(W*H);
-  for(let j=0;j<H;j++){
-   let s=j*.5-68,x=centre(s);
-   for(let i=0;i<W;i++)field[j*W+i]=ground(s,i*.5-72-x)
-  }
+ topography(field){
+  if(MAP===COAST)return shoreAtlas(this,field);
+  const g=this.g,W=288,H=1136;
   let t=this.T.heights=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
   g.texImage2D(g.TEXTURE_2D,0,g.R32F,W,H,0,g.RED,g.FLOAT,field);
   let filter=g.getExtension('OES_texture_float_linear')?g.LINEAR:g.NEAREST;
@@ -523,7 +529,7 @@ class Forest{
   let u={...this.depths(cam),observer:cam.p,depthZ:7,quality:this.quality};
   this.output(B.haze);this.bind(9,B.frame.c);P.haze.use().each(c).each(u).set('litSurface',9);this.screen();
   this.output(B.photo);this.bind(8,B.haze.c);
-  let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1,closeFocus:cam.companion?1:0};
+  let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1,closeFocus:cam.closeFocus??(cam.companion?1:0)};
   P.pre.use().each(c).each(u).each(d).each({veil:8,sceneColor:9});this.screen();
   this.output(null);this.bind(5,B.photo.c);g.generateMipmap(g.TEXTURE_2D);
   if(this.photoSampling){this.addSample(c,u,d);return}
@@ -570,7 +576,7 @@ class Forest{
    this.shared.warmLights=spots
   }
   g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE);
-  this.pals.step(cam,vehicle,time,config);
+  this.pals.step(cam,vehicle,time,config);this.shared.seats=this.pals.seats;
   this.drawShadows(cam,time,force);
   // Mouse or touch motion changes the eye, not the car's environment.
   this.reflectionMotion(cam,time);
@@ -601,7 +607,7 @@ class Motes{
    g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,36,j*4)
   }
   g.bindVertexArray(null);
-  this.P=new Pipeline(g,'wind',GLSL.wind,GLSL.spore);
+  this.P=f.P.wind;
   this.makePath()
  }
  makePath(){

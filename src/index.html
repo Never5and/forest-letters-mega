@@ -2,17 +2,19 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#132920">
-<meta name="description" content="在四条移轴风景路线上驾驶理想 MEGA、i6 或 L9 Livis，每送达一次，就会收到一封写给你的信。">
+<meta name="description" content="驾驶理想 MEGA、i6 或 L9 Livis，沿途接上四位理想同学。到达终点，拆开一封写给你的信。">
 <meta property="og:title" content="你的理想来信，请查收">
-<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，和戴着十款帽子的理想同学一起送信。">
+<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，路边的理想同学会跳上车顶，和你一起送信。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://never5and.github.io/forest-letters-mega/docs/screenshots/00.jpg">
 <meta property="og:url" content="https://never5and.github.io/forest-letters-mega/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzM3MmQiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmU5YTgiIHN0cm9rZS13aWR0aD0iMy4xIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyMiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjMwIiByeD0iNCIvPjxwYXRoIGQ9Ik0xMiAyNWwyMCAxNCAyMC0xNE0xMiA1MGwxNC0xNG0xMiAwIDE0IDE0TTMxIDIwQzMzIDkgNDIgOCA0OCA5Yy0yIDYtOCA5LTE3IDExWm0tMSAwYy0yLTYtNS05LTEyLTggMiA1IDYgNyAxMiA4WiIvPjwvZz48L3N2Zz4="><title>你的理想来信，请查收</title>
 <style>/*style.css*/
-/*mail.css*/</style></head>
+/*mail.css*/
+/*ride.css*/</style></head>
 <body data-page="load">
 <canvas id="view" aria-label="你的理想来信，请查收 3D 驾驶游戏"></canvas>
+<div id="garageFrame" aria-hidden="true"></div>
 <div id="shade"></div>
 <header id="toolbar">
  <button id="openBox" class="disc" aria-label="我的信匣"><i data-ico="mail"></i><span>信匣</span><small id="boxCount"></small></button>
@@ -42,10 +44,15 @@
   <i class="routeMark" data-ico="mail"></i>
   <div class="routeBox">
    <span id="area">晨露林道</span>
-   <div id="thread"><div id="trail"></div><div id="tip"></div></div>
+   <div id="thread"><div id="trail"></div><div id="stops" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="tip"></div></div>
   </div>
   <span id="metres">458 m</span>
+  <span id="riderMeter" role="img" aria-label="车顶伙伴 0 位，共 4 位">
+   <svg viewBox="0 0 36 32" aria-hidden="true"><g fill="currentColor"><path d="M5 14c2-6 6-8 13-8s11 2 13 8c-6 2-21 2-26 0Z"/><circle cx="18" cy="5.6" r="2.2"/><path fill-rule="evenodd" d="M6 16c9 1 15 1 24 0 5 17-29 17-24 0Zm7 2c-2.3 0-2.3 6 0 6s2.3-6 0-6Zm10 0c-2.3 0-2.3 6 0 6s2.3-6 0-6Z"/><circle cx="4.5" cy="24.5" r="3.3"/><circle cx="31.5" cy="24.5" r="3.3"/></g></svg>
+   <span id="riderCount">0 / 4</span>
+  </span>
  </div>
+ <div id="catchNote" role="status"><span><b id="catchName"></b>上车啦</span><em id="catchTotal"></em></div>
  <div id="speedo">
   <div class="readout"><span id="speed">0</span><div class="speedUnit"><b id="gear">D</b>km/h</div></div>
   <button id="pilot"><i data-ico="wheel"></i><span>自动巡游</span></button>
@@ -174,7 +181,7 @@
 /*loader.js*/
 /*nature.js*/
 /*maps.js*/
-</script><script>
+</script><script id="engineCode">
 /*shaders.js*/
 /*surface.js*/
 /*lighting.js*/
@@ -194,6 +201,8 @@
 /*world.js*/
 /*optimize.js*/
 /*shade.js*/
+/*workshop.js*/
+</script><script>
 /*drive.js*/
 /*audio.js*/
 /*ui.js*/

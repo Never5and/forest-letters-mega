@@ -228,7 +228,7 @@ function guardStreet(cam,r){
  const h=at[1]+sqrt(dy*dy+.737*h2);
  const next=viewScene([x,h,eye[2]],cam.look,cam.angle,cam.aspect,cam.far,up,cam.near);
  next.focusZ=max(.37,cam.focusZ+dot(sub(at,next.p),next.dir)-dot(sub(at,eye),cam.dir));
- next.tilt=cam.tilt;next.aperture=cam.aperture;next.exposure=cam.exposure;
+ next.tilt=cam.tilt;next.aperture=cam.aperture;next.exposure=cam.exposure;next.closeFocus=cam.closeFocus;
  return offsetView(next,cam.proj[8],cam.proj[9])
 }
 // Double-deck car: skirt vents, poles, window stops, tread plates,

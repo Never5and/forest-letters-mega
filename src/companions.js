@@ -6,6 +6,25 @@ const PAL_ORDER=[
  [0,1,8,3,2,5,4,7,9,6], [2,3,9,0,8,7,1,6,5,4],
  [4,5,1,2,3,0,9,8,6,7], [6,7,8,9,0,3,2,4,5,1]
 ];
+// Locations in the fixed route coordinate system. Do not attach a waiting
+// character to a steering/chase offset. The tram runs along the right lane,
+// so all four pick-ups in North Point take place along the pavement at left.
+const PICKUPS=[
+ [[29,-1],[106,1],[229,-1],[372,1]],
+ [[27,-1],[111,-1],[227,-1],[368,-1]],
+ [[28,1],[120,-1],[227,1],[367,-1]],
+ [[29,-1],[108,1],[226,-1],[369,1]]
+];
+// Absolute roof samples in body axes, measured on the three vehicle meshes.
+// Front passengers sit slightly farther apart to keep both pairs in view.
+const ROOF_SAMPLES=[
+ [[.485,1.803,-.236],[.381,1.786,1.175]],
+ [[.465,1.65,-.057],[.369,1.624,1.133]],
+ [[.484,1.784,-.081],[.394,1.819,1.257]]
+];
+const HAT_FIT=[.601,.581,.58,.62,.604,.59,.548,.59,.502,.53];
+const HAT_MID=[.216,.252,.278,.154,.179,.246,.436,.219,.579,.417];
+const LEAP_AT=.892,LANDED_AT=1.773,SHOT_END=2.667;
 const PAL_COAT=[.994,.985,.982],PAL_EGG=[.989,.929,.936],PAL_PAW=[.277,.27,.273];
 const PAL_PAWS=[[-.996,-.551,.074],[.996,-.551,.074]];
 
@@ -545,7 +564,8 @@ class RoadPals{
   const patch=new MeshData();
   patch.grid(1,1,(u,v)=>patch.v([2*u-1,0,2*v-1],up));
   this.shade=new Geometry(g,patch.pack(),Array(10));
-  this.live=[];this.memory=PAL_HATS.map(()=>({}));
+  this.live=[];this.turns=[0,0,0,0];this.seats=mat(16);this.clear();
+  this.nap=new Geometry(g,maker.pile(71500,2157,true))
  }
  castDepth(VP){
   if(MAP===NIGHT)return;
@@ -556,111 +576,189 @@ class RoadPals{
    r.solid(this.coat);r.solid(this.hats[pal.id])
   }
  }
- // Position is in metres along the actual verge. The half-width shrinks
- // before the first bridge post; the Hong Kong track stays outside the rails.
- lane(s,side,id,time){
-  const d=width(s),b=MAP===0?smooth(SPAN+7,SPAN+.5,abs(s-BR)):0;
-  const wave=.113*sin(time*2.71+id*4.17)+.066*cos(.473*s+id*3.4);
-  let verge=MAP===NIGHT?(side<0?5.18:4.863):MAP===COAST?d-1.217:d-(MAP===WINTER?.808:1.03);
-  return side*mix(max(2.128,verge)+wave,2.499+wave*.452,b)
+ // Each drive takes a fresh group from the route's ring of ten. Only
+ // crossed stops are consumed. Braking and reversing do not change seats.
+ clear(){
+  this.plan=[];this.live.length=0;this.seats.fill(0);
+  this.active=null;this.count=0;this.time=-1;this.noticeUntil=0;this.memory=PAL_HATS.map(()=>({}));
+  this.car=null;this.route=-1
  }
- // Two pairs travel alongside the car. At each handover the lead pair
- // eases back as two more come into view along the road ahead.
- station(j,s){
-  const events=[-300,-100,93,234,343,800,900];
-  const trail=x=>x<-5?0:x>5?x:.05*sqnum(x+5);
-  return 1.868-3.734*smooth(-7,7,s-events[j+1])
-      +.857*(trail(events[j]+5-s)-trail(s-events[j+2]+5))
+ begin(car,route,id){
+  this.clear();
+  this.car=car;this.route=route;
+  const turn=this.turns[route]++%5;
+  const order=PAL_ORDER[route],front=PICKUPS[route][0][1];
+  this.plan=PICKUPS[route].map(([s,side],i)=>{
+   const slot=i&1?-front:front;
+   const hat=order[(turn*4+i)%order.length],size=car.rad*HAT_FIT[hat];
+   let w=width(s);
+   const d=route===NIGHT?5.147:route===COAST?w-1.56:route===WINTER?w-1.089:max(2.22,w-.938);
+   const x=centre(s)+side*d;
+   const [sx,y,z]=ROOF_SAMPLES[id][i>>1];
+   return {i,id:hat,side,slot,s,size,base:[x,roadH(x,s),-s],seat:[slot*sx,y,z]}
+  });
+  this.trackHud(true)
  }
- // Reserve the car's swept sides. A hard turn or a steering input against
- // the verge opens the formation longitudinally instead of crossing the car.
- spot(car,slot,side,id,t){
-  const a=roadAngle(car.s),c=cos(a),q=sin(a);
-  const d=this.lane(car.s,side,id,t)-car.d;
-  const margin=d*side*c-1.812*abs(near(a,car.yaw));
-  const space=smooth(2.49,1.526,margin);
-  // Keep the order in each line continuous, even when the car is held
-  // against the edge throughout a handover. The middle runner rounds
-  // the corner of the chassis instead of swapping ends in one frame.
-  const extension=space*3.13*slot/sqrt(.692+slot*slot);
-  const planned=slot+extension;
-  let s=car.s+mix(c*(planned+q*d),planned,smooth(6,16,abs(planned)));
-  let x=centre(s)+this.lane(s,side,id,t);
-  if(abs(planned)<6){
-   const dx=x-car.p[0],dz=car.s-s;
-   const u=side*(dx*car.inv[0]+dz*car.inv[8]),v=abs(dx*car.inv[2]+dz*car.inv[10]);
-   const guard=1.546*(1.-smooth(3.112,4.17,v));
-   const adjust=(guard-u+sqrt(sqnum(guard-u)+.008))*.5;
-   const steer=side*adjust*(1.-smooth(4.18,5.43,v));
-   x+=car.body[0]*steer;s-=car.body[2]*steer
+ trackHud(reset=false){
+  const tag=$('riderCount');
+  if(!tag)return;
+  tag.textContent=this.count+' / 4';
+  const nodes=$('stops').children,total=METRES[END];
+  for(let i=0;i<4;i++){
+   if(reset)nodes[i].style.left=(100*progressAt(this.plan[i].s)/total).toFixed(3)+'%';
+   nodes[i].classList.toggle('on',i<this.count)
   }
-  if(!MAP&&abs(s-BR)<SPAN+1.56){
-   const b=smooth(SPAN+1.56,SPAN,abs(s-BR)),mid=centre(s);
-   x=mix(x,mid+clamp(x-mid,-2.649,2.649),b)
+  $('riderMeter').setAttribute('aria-label','车顶伙伴 '+this.count+' 位，共 4 位');
+  $('catchName').textContent='';
+  $('catchNote').classList.remove('show');
+  if(!reset&&this.active){
+   $('catchName').textContent=PAL_HATS[this.active.stop.id];
+   $('catchTotal').textContent=this.count+' / 4';
+   $('catchNote').classList.add('show')
   }
-  // Ease in on the final approach. The porch extends into the forest
-  // verge and the post stands right on the sand track at the lighthouse.
-  // Leave the four mailboxes clear, including when parking off-centre.
-  if(car.s>END-21){
-   const nearBox=side===(MAP===COAST||MAP===NIGHT?-1:1);
-   if(!MAP||MAP===COAST||nearBox){
-    const k=smooth(END-21,END-5,car.s);
-    const lead=slot*.748-(nearBox?1.468:.528);
-    const approach=car.s+lead;
-    const verge=[3.143,5.09,3.419,3.66][MAP];
-    const extent=verge-.132*slot+.089*sin(id+t*1.5);
-    const aim=centre(approach)+side*extent;
-    const gap=side*((aim-car.p[0])*car.inv[0]-lead*car.inv[8]);
-    const clear=1.582-gap;
-    const room=(clear+sqrt(clear*clear+.018))*.5/max(.38,car.inv[0]);
-    x=mix(x,aim+side*room,k);s=mix(s,approach,k);
-    // Round the corner of the car while the formation tightens, even
-    // if the driver holds full steering lock against the road edge.
-    const dx=x-car.p[0],dz=car.s-s;
-    const u=side*(dx*car.inv[0]+dz*car.inv[8]),v=abs(dx*car.inv[2]+dz*car.inv[10]);
-    const margin=1.581*(1.-smooth(3.192,4.012,v))-u;
-    const slide=side*(margin+sqrt(margin*margin+.007))*.5*smooth(0,.12,k);
-    x+=car.body[0]*slide;s-=car.body[2]*slide
+ }
+ progress(game,dt){
+  const c=game.car;
+  if(this.car!==c||this.route!==MAP)return dt;
+  if(this.noticeUntil&&game.elapsed>=this.noticeUntil){
+   this.noticeUntil=0;$('catchNote').classList.remove('show')
+  }
+  if(!this.active&&this.count<4){
+   let p=this.plan[this.count];
+   // Restore the appropriate seats when seeking in the scene inspector.
+   if(REVIEW&&c.s>p.s+3){
+    while(this.count<4&&c.s>this.plan[this.count].s+3)this.count++;
+    this.trackHud(true);p=this.plan[this.count]
+   }
+   if(p&&c.v>=0&&c.s>=p.s-3.214-max(0,c.v)*.224){
+    this.active={stop:p,time:0,landed:false};
+    this.frontAngle=null;
+    $('notice').classList.remove('on')
    }
   }
-  return [x,roadH(x,s),-s]
+  const f=this.active;if(!f)return dt;
+  f.time+=dt;
+  if(!f.landed&&f.time>=LANDED_AT){
+   f.landed=true;this.count=f.stop.i+1;this.noticeUntil=game.elapsed+2.12;this.trackHud()
+  }
+  if(f.time>=SHOT_END){
+   this.active=null;return dt
+  }
+  // Stretch the moment of contact, not the input loop. World and wheels
+  // slow together; the close camera and the leap keep their own clock.
+  const k=smooth(0,.294,f.time)*(1.-smooth(1.67,2.642,f.time));
+  return dt*mix(1.,.084,k)
  }
- // A loose semicircle clear of the car, title and route cards on the
- // opening shot. The driving cut starts the normal roadside formation.
- welcome(car,side,pair,t,id){
-  const u=MAP===NIGHT?
-   (side===1?(pair?2.354:2.026):(pair?-3.217:-2.342)):
-   (side===1?(pair?2.637:2.41):(pair?-2.741:-2.354));
-  const v=MAP===NIGHT?
-   (side===1?(pair?.027:-1.424):(pair?.572:-1.462)):
-   (side===1?(pair?-1.88:-3.027):(pair?-2.382:-.635));
-  const p=vec(car.body,[u+.054*sin(t*2.723+id),0,v+.074*cos(t*2.116+id)]);
-  p[1]=roadH(p[0],-p[2]);
-  return p
+ // One analytic trajectory feeds the lens, mesh, ground contact and shadow.
+ // Lateral motion starts after lift-off; gravity brings the toy down on a
+ // moving seat, with a small damped second hop and a settling hat.
+ motion(stop,car,time){
+  const {id,base,seat,size,i}=stop;
+  const film=this.active&&this.active.stop===stop?this.active:null;
+  const t=film?film.time:i<this.count?10:-1;
+  const span=LANDED_AT-LEAP_AT;
+  const u=clamp((t-LEAP_AT)/span),v=u*u*(3.-2.*u);
+  const flying=u>0&&u<1,riding=u>=1;
+  const under=vec(car.body,seat);
+  const age=t-LANDED_AT;
+  const crouch=smooth(.601,.802,t)*(1.-smooth(.802,.914,t));
+  const shock=age>=0?exp(-8.6*age)*sin(age*23.83+.61):0;
+  const lift=clamp(age/.294),after=smooth(.19,.56,age);
+  const flutter=.003+.064*smooth(0,9.4,abs(car.v));
+  const phase=TAU*(time*(1.425+.047*i)+.328*i)+id;
+  const dance=.5-.5*cos(phase);
+  const idle=sin(time*3.748+id*1.31);
+  const height=riding?(.082*4*lift*(1-lift))+after*flutter*dance:
+   flying?1.537*4*u*(1-u):.023*(.5+.5*idle)*(1-crouch);
+  const press=1-.178*crouch-.144*shock+.062*sin(PI*u)+
+   (riding?after*.028*(2*dance-1):.023*idle*(1.-v));
+  const foot=vlerp(base,under,v),pos=foot.slice();
+  pos[1]=mix(base[1],under[1],u)+size*(.963*press)+height;
+  const aim=add(pos,[0,size*HAT_MID[id],0]);
+  return {stop,t,u,v,flying,riding,press,shock,phase,foot,height,pos,aim}
  }
- // The photo camera orbits a frozen pose, not the centre of the vehicle.
- // Fit the whole silhouette in portrait too. If the orbit meets the car or
- // the tram line, shorten its arm and compensate with the field of view.
+ // Dolly in from the driver's current shot, follow the arc, then hand
+ // back to the original camera. Logarithmic radius gives a gentle settle
+ // on the close-up even when the player was using the overhead view.
+ tracking(base,game){
+  if(!this.active||game.state==='photo')return base;
+  const car=game.car,aspect=base.aspect,p=this.active.stop;
+  const a=this.motion(p,car,game.time),t=a.t;
+  const weight=smooth(0,.669,t)*(1.-smooth(2.003,SHOT_END,t));
+  if(weight<=0)return base;
+  const angle=roadAngle(p.s),scope=aspect*(game.side?.5:1);
+  if(this.frontAngle==null){
+   const p0=vec(car.inv,base.p);this.frontAngle=p0[2]<-1.25
+  }
+  const front=this.frontAngle;
+  const follow=smooth(.902,1.797,t);
+  const viewYaw=car.yaw+near(car.yaw,angle)*(1.-follow)+(front?PI:0);
+  const throughRow=front===(p.i>=2);
+  let yaw=viewYaw+mix(-.286*p.side,(throughRow?.484:.323)*p.slot,follow)*(front?-1:1);
+  const aim=a.aim;
+  const q=smooth(.783,1.365,t)*(1.-smooth(1.38,1.91,t));
+  const pitch=.117+q*.177+follow*(throughRow?.349:.297);
+  const reach=p.size*(8.07+q*2.22+follow*1.39)*max(1,.867/scope);
+  const zoom=2*atan(2.274/8.07);
+  const source=sub(base.p,base.look);
+  const spin=atan2(source[0],source[2]),bank=atan2(source[1],hypot(source[0],source[2]));
+  const dist=len(source),boom=Math.pow(reach/dist,weight)*dist;
+  const arc=4*weight*(1.-weight);
+  // Lead the eye around occupied seats before descending, with a
+  // slightly taller arc if the driver is hugging the same shoulder.
+  const arriving=1.-follow;
+  const towards=vec(car.inv,p.base)[0]*p.side;
+  const tight=smooth(2.59,.78,towards);
+  let focus=vlerp(base.look,aim,weight+.169*arc*arriving);
+  const az=spin+near(spin,yaw)*weight,el=mix(bank,pitch,weight)+.192*arc;
+  const dir=[sin(az)*cos(el),sin(el),cos(az)*cos(el)];
+  let eye=mad(focus,dir,boom);
+  const swing=arriving*arc;
+  const around=clamp(p.side*(p.base[0]-eye[0]),0,2.48)*p.side*.4*swing;
+  eye[0]+=around*cos(angle);eye[2]-=around*sin(angle);
+  eye[1]+=swing*(.552+1.236*tight);
+  // At the road edge keep the short lens in front of the bumper. This
+  // accounts for steering as well as the lateral offset of all three cars.
+  const local=vec(car.inv,eye);
+  if(local[1]<2.78&&abs(local[0])<1.847&&abs(local[2])<3.77){
+   const floor=smooth(1.847,1.076,abs(local[0]))*smooth(3.77,2.794,abs(local[2]));
+   eye[1]+=floor*((2.272+.508*swing)-local[1])
+  }
+  eye[1]=max(eye[1],roadH(eye[0],-eye[2])+.207);
+  const cam=viewScene(eye,focus,mix(base.angle,zoom,weight),aspect,151,up,mix(.14,.041,weight));
+  cam.companion=weight>.624;cam.closeFocus=weight;
+  cam.focusZ=max(.13,len(sub(eye,focus))+mix(base.focusZ-dist,-.694*p.size,weight));
+  cam.aperture=mix(base.aperture,game.dof*.827,weight);cam.tilt=mix(base.tilt,.126,weight);cam.exposure=base.exposure;
+  return offsetView(cam,base.proj[8],base.proj[9])
+ }
+ options(){
+  return this.live.filter(p=>p.riding||p.flying||abs(p.slot)<13.4||p.stop===this.active?.stop)
+ }
+ // Orbit a frozen pose. Keep the lens above the roof when the model is
+ // already seated and on the road side of the verge for a waiting friend.
  portrait(lens,aspect,game){
   const pal=this.live.find(a=>a.id===lens.subject);
   if(!pal)return;
-  const height=[.216,.252,.278,.154,.179,.246,.436,.219,.579,.417][pal.id];
-  const target=vec(pal.pose,[0,pal.size*height,0]);
+  const target=pal.aim;
   const yaw=atan2(pal.pose[8],pal.pose[10])+lens.orbitX*RAD;
-  const pitch=clamp(.101+.411*pal.pose[9]+lens.orbitY*RAD,-.11,1.206);
+  const pitch=clamp(.103+.398*pal.pose[9]+lens.orbitY*RAD,pal.riding?.122:-.09,1.27);
   const dir=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
-  const frame=pal.size*max(2.299,1.901/aspect)*lens.zoom;
-  const dist=pal.size*7.86*lens.zoom;
+  const frame=pal.size*max(2.322,1.994/aspect)*lens.zoom;
+  const dist=pal.size*7.81*lens.zoom;
   const a=vec(game.car.inv,target),b=vec(game.car.inv,dir,0);
   let near=dist;
   for(let j=1;j<=16;j++){
    const t=dist*j/16;
    const s=-target[2]-dir[2]*t,x=target[0]+t*dir[0];
-   const shoulder=pal.side*(x-centre(s));
-   let blocked=abs(a[0]+t*b[0])<1.278&&abs(a[2]+t*b[2])<2.886&&a[1]+t*b[1]<2.072;
-   if(MAP===NIGHT)blocked||=shoulder>5.69||(pal.side===1&&shoulder<4.22);
-   else blocked||=shoulder>width(s)-(MAP===0?.344:.11);
-   if(blocked){near=max(.646,t-dist/16);break}
+   const shoulder=x-centre(s);
+   let blocked=!pal.riding&&abs(a[0]+t*b[0])<1.233&&abs(a[2]+t*b[2])<2.794&&a[1]+t*b[1]<1.94;
+   if(MAP===NIGHT)blocked||=shoulder< -5.812||shoulder>1.29;
+   else blocked||=abs(shoulder)>width(s)-.16;
+   if(pal.riding){
+    const v=mad(target,dir,t);
+    blocked||=this.live.some(o=>o!==pal&&o.riding&&len(sub(o.aim,v))<o.size*1.44);
+   }
+   if(blocked){near=max(.614,t-dist/16);break}
   }
   const eye=mad(target,dir,near);
   eye[1]=max(eye[1],roadH(eye[0],-eye[2])+.142);
@@ -672,50 +770,39 @@ class RoadPals{
  }
  step(cam,car,t,config){
   const current=this.live;
-  if(config.state==='photo'&&current.length&&this.time===t&&car===this.car&&this.route===MAP)return;
+  if(['photo','pause','prefs'].includes(config.state)&&current.length&&this.time===t&&car===this.car&&this.route===MAP)return;
   current.length=0;
-  const reset=this.route!==MAP||this.car!==car||abs(car.s-this.s)>2.45||t<this.time||t-this.time>.45;
-  const dt=reset?0:t-this.time;
-  this.travel=reset?car.s:this.travel+abs(car.s-this.s);
-  this.time=t;this.car=car;this.route=MAP;this.s=car.s;
-  const speed=smooth(.17,7.47,abs(car.v));
-  for(let j=0;j<5;j++){
-   const center=this.station(j,car.s);
-   if(abs(center)>=30)continue;
-   for(let i=0;i<2;i++){
-    const id=PAL_ORDER[MAP][j*2+i],side=i?1:-1,mem=this.memory[id];
-    const init=reset||mem.last===undefined||t-mem.last>.45;
-    const seed=id*2.39996;
-    mem.last=t;
-    const drift=.226*sin(2.256*t+seed)+.174*sin(.752*t+seed*1.67);
-    const f=t*(1.173+.075*sin(seed))+.148*this.travel+.077*sin(t*1.752+seed*2)+seed;
-    const u=f-floor(f),p=clamp((u-.056)/.888),air=4*p*(1-p);
-    const contact=1.-smooth(.021,.18,min(u,1-u));
-    const advance=-.092*sin(u*TAU)*speed;
-    const stagger=MAP===NIGHT&&side>0?1.114:side*(j%2?-.239:.239);
-    const slot=center+drift+stagger+advance;
-    const fade=1.-smooth(18.5,29.9,abs(center));
-    const home=config.state==='home'||config.state==='album'||config.state==='reading'||config.state==='prefs'&&config.menuFrom==='home';
-    const foot=home?this.welcome(car,side,j,t,id):this.spot(car,slot,side,id,t);
-    const size=car.rad*[.601,.581,.58,.62,.604,.59,.548,.59,.502,.53][id]*fade;
-    const height=air*mix(.109+.043*cos(t*3.552+id),.319+.041*sin(1.48*t+seed),speed);
-    const press=1-.114*contact+.037*sin(p*TAU+.15);
-    const pos=add(foot,[0,size*(.946*press)+height,0]);
-    const toEye=sub(cam.p,pos),toCar=sub(car.p,pos);
-    const pull=.276+.087*sin(1.411*t+seed);
-    const look=unit(add(unit(toEye),mul(unit(toCar),pull)));
-    let yaw=atan2(look[0],look[2])+.077*sin(2.49*t+seed);
-    const pitch=-clamp(atan2(toEye[1],hypot(toEye[0],toEye[2]))*.762,-.11,.772)+.061*sin(TAU*p+.64);
-    const roll=.103*sin(PI*f)+.046*sin(4.1*t+seed);
-    if(!init&&dt>0)yaw=mem.yaw+near(mem.yaw,yaw)*(1-exp(-dt*14.2));
-    else if(!init&&config.state==='photo')yaw=mem.yaw;
-    mem.yaw=yaw;
-    const blink=abs(((t+id*.751)%(3.763+.383*sin(seed)))-1.636);
-    const lid=.075+.925*smooth(.011,.092,blink);
-    const wing=.063+air*.395-.247*contact+.179*sin(PI*f),swing=sin(3.53*t+seed);
-    const wave=.682*smooth(.62,.97,cos(1.227*t+seed))*sin(13.4*t+seed);
-    current.push({id,side,slot,foot,pos,height,size,pose:transform(pos,yaw,pitch,roll),
-     act:[size,press,lid,wing+max(0,wave)],sway:[-.39*roll+.031*sin(TAU*f-.48),.021*sin(TAU*f-1.37),wing-.319*sin(PI*f)-min(0,wave),swing]})
+  this.seats.fill(0);
+  if(this.car!==car||this.route!==MAP||!this.plan.length)return;
+  const dt=max(0,t-this.time);this.time=t;
+  for(let stop of this.plan){
+   const {id,i,seat,base,side}=stop;
+   const crossing=this.active?.stop===stop,ds=stop.s-car.s;
+   if(i>=this.count&&!crossing&&(ds>26.1||ds< -3.9))continue;
+   const a=this.motion(stop,car,t),mem=this.memory[id];
+   const {u,pos,aim,height,foot,press,shock,phase,riding,flying}=a;
+   const size=stop.size*(riding||crossing?1:smooth(26.1,20.5,ds));
+   const toEye=sub(cam.p,pos),seed=id*2.39996;
+   const gaze=atan2(toEye[0],toEye[2]),dev=atan2(toEye[1],hypot(toEye[0],toEye[2]));
+   let yaw=gaze+.074*sin(t*2.647+seed);
+   if(!riding&&!crossing){
+    const face=atan2(car.p[0]-pos[0],car.p[2]-pos[2]);
+    yaw+=.362*near(yaw,face)
+   }
+   if(mem.yaw!=null&&dt>0&&dt<.25&&!crossing)yaw=mem.yaw+near(mem.yaw,yaw)*(1-exp(-dt*18.6));
+   mem.yaw=yaw;
+   const pitch=-clamp(dev*.794,-.157,.786)+.04*sin(phase+.37);
+   const roll=.065*sin(.5*phase)+.049*cos(4.1*t+seed)+.23*side*sin(TAU*u)+.23*shock;
+   const blink=abs(((t+id*.751)%(3.763+.383*sin(seed)))-1.636);
+   const lid=crossing?1-.923*(1-smooth(.004,.078,abs(a.t-.772))):.075+.925*smooth(.011,.092,blink);
+   const wing=.204+.187*sin(phase+.77)+.965*sin(PI*u)-.371*shock;
+   const wave=riding?.78*smooth(.56,.984,cos(1.347*t+seed)):.891+.164*cos(5.9*t);
+   const hello=wave*(.691+.384*sin(12.73*t+seed))*(1.-sin(PI*u));
+   const sway=[-.47*roll-.043*sin(phase-.48),.016*sin(phase-1.37)+.039*shock,wing-.174*sin(phase)+(side>0?hello:0),sin(3.53*t+seed)];
+   const pal={id,i,side,stop,slot:riding||flying?seat[2]:ds,aim,foot,pos,height,size,pose:transform(pos,yaw,pitch,roll),act:[size,press,lid,wing+(side<0?hello:0)],sway,riding,flying,u};
+   current.push(pal);
+   if(riding||u>.78){
+    this.seats.set([seat[0],seat[1],seat[2],smooth(.78,1.,u)/(1.+6.4*height)],i*4)
    }
   }
  }
@@ -730,7 +817,8 @@ class RoadPals{
    b.set([x,y+(MAP===NIGHT?.010:.027),z,alpha,ux,uz,w,h,clamp(a,-.38,.38),clamp(c,-.38,.38),0,0],j)
   };
   for(const pal of this.visible){
-   const [x,y,z]=pal.foot,k=pal.size,h=pal.height;
+   if(pal.riding||pal.u>.52)continue;
+   const [x,y,z]=pal.foot,k=pal.size,h=pal.height+pal.u*1.59;
    patch(x,z,(MAP===NIGHT?.914:.773)/(1.+3.58*h),k*1.99+h*.473,k*1.87+h*.454)
   }
   if(!n)return;
@@ -757,7 +845,6 @@ class RoadPals{
    r.solid(this.coat);
    if(!pass&&pal.px>18)r.solid(this.locks);
    if(!pass&&pal.px>116){
-    if(!this.nap)this.nap=new Geometry(g,new PalTailor().pile(71500,2157,true));
     r.solid(this.nap)
    }
    r.solid(this.hats[pal.id])

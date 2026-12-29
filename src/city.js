@@ -405,8 +405,8 @@ const hot=[1,.146,.168],aqua=[.133,.899,1.0],yellow=[1.,.716,.185],amber=[1.,.53
 const bulbs=[hot,aqua,coralLight,aqua,coralLight,amber,yellow,aqua,hot,[.548,.219,1.],jade,aqua,hot,amber,jade,yellow];
 // Irradiance for the shop fronts and road. Static area lights are integrated
 // in world space once. Moving lights and the car's environment probe stay live.
-function bakeDistrictLights(r,fixtures){
- const g=r.g,W=136,H=2240,field=mat(W*H*3);
+function districtField(fixtures){
+ const W=136,H=2240,field=mat(W*H*3);
  for(let [p,c,power] of fixtures){
   const x=p[0],z=p[2],a=(x+17)*4,b=(64-z)*4,h=1.5+abs(p[1])*.652;
   let radius=min(79,round(32+6*h));
@@ -420,6 +420,10 @@ function bakeDistrictLights(r,fixtures){
  }
  const raw=new Uint8Array(W*H*3);
  for(let i=0;i<raw.length;i++)raw[i]=min(255,round(sqrt(field[i])*127.5));
+ return raw
+}
+function bakeDistrictLights(r,raw){
+ const g=r.g,W=136,H=2240;
  const lamp=r.T.lamps=g.createTexture();
  g.bindTexture(g.TEXTURE_2D,lamp);
  g.texImage2D(g.TEXTURE_2D,0,g.RGB8,W,H,0,g.RGB,g.UNSIGNED_BYTE,raw);
@@ -640,13 +644,13 @@ function crossingHead(side){
 }
 
 class StreetSet{
- constructor(r,scene){
+ constructor(r,scene,strips=reflectionData(scene)){
   let g=r.g;this.r=r;this.list=[];this.trams=[];
-  this.glass=new NeonGlass(r,scene);
-  this.P=r.P.arcade||(r.P.arcade=new Pipeline(g,'night façades',GLSL.mesh,GLSL.town));
+  this.glass=new NeonGlass(r,scene,strips);
+  this.P=r.P.arcade;
   this.mesh=(name,data)=>{
    let geo=new Geometry(g,data.mesh,data.instances),spec={geo,kind:5,name,r:data.radius,fixed:data.fixed,clip:data.clip,back:data.back,reach:data.reach,windows:data.windows};
-   r.bounds(spec,data.mesh);
+   if(data.bound)Object.assign(spec,data.bound);else r.bounds(spec,data.mesh);
    this.list.push(spec);
    if(name.startsWith('tramcar'))this.trams.push(spec);
    return spec
@@ -904,6 +908,8 @@ function createHongKong(w,r){
  for(let [k,[m,instances]] of glassParts.entries()){
   const obj=addSmall('windows'+k,m,41);obj.windows=true;obj.instances=instances
  }
- bakeDistrictLights(r,lights);
- r.extras=new StreetSet(r,items);
+ const field=districtField(lights);
+ if(r){
+  bakeDistrictLights(r,field);r.extras=new StreetSet(r,items)
+ }else w.district={field,items}
 }

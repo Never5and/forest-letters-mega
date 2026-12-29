@@ -733,6 +733,22 @@ uniform sampler2D palette;
 uniform sampler2D cityIrradiance;
 uniform float flex,flexSize;
 uniform vec4 tramLights[2];
+uniform vec4 seats[4];
+// A small contact lobe anchored to each actual roof surface. Its footprint
+// widens and fades with the distance between the fur and the roof.
+float seatOcclusion(vec3 w){
+ if(flex>.5||seats[0].w<=0.)return 0.;
+ vec3 p=(vehicleInv*vec4(w,1.)).xyz;
+ if(p.y<1.49||abs(p.x)>.86||abs(p.z)>1.95)return 0.;
+ float occ=0.;
+ for(int j=0;j<4;j++){
+  vec4 seat=seats[j];
+  vec3 d=p-seat.xyz;
+  float r=dot(d.xz,d.xz)+d.y*d.y*2.;
+  occ+=seat.w*(exp(-r*23.)*.28+exp(-r*67.)*.43);
+ }
+ return min(occ,.76);
+}
 uniform int carType;
 uniform highp samplerCube earlier;
 uniform vec3 originA,originB;
@@ -850,10 +866,10 @@ void main(){
   if(k==1){rough=.222;coat=.36;metal=.31;}
   if(k==2){rough=.211;metal=.206;coat=.54;}
   if(k==3){rough=.854;coat=.009;spec=.015;c*=.836;}
-  if(k==4||k==5||k==40||k==41){
+  if(k==40){
    float f=fres(dot(N,V));
    oc=1.;rough=.094;metal=.28;coat=.84;spec=.066;
-   alpha=k==41?.31+f*.53:k==40?.46+f*.43:k==5?.834+f*.157:.598+f*.306;
+   alpha=.46+f*.43;
   }
   if(k==6||k==7){metal=k==6?.948:.79;rough=k==6?.178:.294;coat=.327;}
   if(k==8||k==9){
@@ -933,6 +949,28 @@ void main(){
  if(m==10||m==21)emissive=vec3(.59,.83,1.)*head;
  if(m>=58&&m<=80)c*=.57;
  if(m==27||m==28||m==29||m==30||m==38)c*=.58;
+ bool carPane=carType!=0&&(finishID==4||finishID==5||finishID==41);
+ float pv=0.,tint=0.;
+ if(carPane){
+  vec3 local=(vehicleInv*vec4(surfacePoint,1.)).xyz;
+  // The supplied i6 and L9 have separate, oppositely wound laminate shells.
+  // A view from inside the second shell never sees another exterior sky.
+  float back=dot(N,V);
+  if(finishID==41||back<=0.){
+   float a=finishID==41?.096:.176;
+   frag=vec4(vec3(.008,.014,.021)*(climate==1?.43:1.),a);
+   return;
+  }
+  vec3 axis=abs(mat3(vehicleInv)*N);
+  float roof=finishID==5?smoothstep(.64,.93,axis.y):0.;
+  float rear=smoothstep(.24,.75,local.z);
+  float side=smoothstep(.35,.86,axis.x);
+  tint=max(roof,max(.68*rear,.354*side));
+  pv=fres(back);
+  // Clear windshield, smoked aft windows and darker panoramic roof.
+  alpha=mix(.351,.781,tint)+(.251-.154*tint)*pv;
+  rough=mix(.171,.263,tint);metal=0.;spec=.039;coat=.313;oc=1.;
+ }
  bool bodyPanel=m==4||(carType!=0&&finishID==1);
  bool glazing=alpha<.995&&coat>.24;
  float beads=0.,runoff=0.;
@@ -978,6 +1016,25 @@ void main(){
  float cone=max(minRough,.19+rough*5.65);
  motionOf(N,R);
  vec3 surf=wetPaint?rainMirror(R,cone):panelReflection(R,rough);
+ if(carPane){
+  // One dielectric lobe for both air/glass interfaces. The same live
+  // street probe and exposure as the paint, with soft highlight roll-off.
+  vec3 trans=mix(vec3(.014,.024,.031),vec3(.006,.013,.016),tint);
+  float amount=(.049+.014*tint+.154*pv)*(wetPaint?.767:1.);
+  float lum=max(.0,dot(surf,vec3(.222,.701,.077)));
+  vec3 scene=surf/(1.+lum*.71);
+  vec3 layer=trans*(wetPaint?.37:1.)+scene*vec3(.935,1.,.986)*(amount/alpha);
+  if(wetPaint){
+   layer=layer*(1.-runoff)+beads*(.037+.192*min(scene,vec3(1.)));
+  }else{
+   vec3 edgeLight=mix(vec3(.016,.028,.035),vec3(.034,.062,.072),sat(N.y+.16));
+   layer+=edgeLight*(.24+.58*sat(R.y));
+   layer+=min(vec3(.167),direct(N,V,base,.187,0.,.036,1.,.0)*.341)*vis;
+  }
+  float aoRoof=seatOcclusion(surfacePoint);
+  frag=vec4(layer*(1.-aoRoof),mix(alpha,1.,aoRoof*.91));
+  return;
+ }
  vec3 F=mix(vec3(.043),base,metal);
  F=F+(1.-F)*g;
  vec3 K=F*max(.017,.98-rough)+coat*(.096+.71*g);
@@ -1044,7 +1101,8 @@ void main(){
   }
   emissive*=1.4;
  }
- frag=vec4(color+emissive,alpha);
+ float roofAO=seatOcclusion(surfacePoint);
+ frag=vec4(color*(1.-roofAO)+emissive,mix(alpha,1.,roofAO*.91));
 }`;
 GLSL.river=GLSL.common+`
 uniform highp sampler2D elevation;

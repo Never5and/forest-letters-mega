@@ -159,6 +159,17 @@ function tourShot(s,look,basic){
  }
  return basic
 }
+// The home shot & the immediately visible selection image share one
+// physical lens. Horizontal framing uses an off-axis projection, so the
+// car never changes shape when the viewport crosses a media breakpoint.
+function homeLens(aspect,night,plate=false){
+ const tall=aspect<=1.2;
+ const x=tall?.5:.728,y=tall?.517:.4885;
+ const w=tall?1.20:3.24,h=tall?1.38:1.20;
+ const span=plate?h:tall?clamp((night?.563:.506)/aspect,1,h):clamp(1.44/aspect,1,h)*min(1,w/aspect);
+ const angle=(tall?(night?45:47.2):(night?36:36.5))*RAD;
+ return {x,y,w:w/span,h:h/span,fov:2*atan(span*tan(angle*.5))/RAD,tall}
+}
 class Lens{
  constructor(){this.set(0);this.reset();this.seat=null}
  reset(){this.raw=null;this.arrival=null;this.heading=null;this.lift=null;this.orbitX=this.orbitY=0;this.moving=false;this.wait=0;this.zoom=1}
@@ -172,6 +183,7 @@ class Lens{
    if(portrait)return portrait
   }
   let narrow=aspect<1.05,superWide=aspect>2.7;
+  const preview=home&&homeLens(aspect,MAP===NIGHT,game.plateShot);
   let speed=abs(c.v),auto=game.cruise,at=game.state==='arrive'||game.state==='done';
   let direction=roadAngle(clamp(z-4,0,END));
   if(this.heading==null){this.heading=c.yaw;this.lift=c.p[1]}
@@ -210,7 +222,7 @@ class Lens{
   }
   if(home){
    let drift=sin(.149*time);
-   next=aspect<=1.2?[-145+2.8*drift,20.5,11.42,47.2,.08,0,1.96,1.11,.89]:[-139+3.8*drift,14.6+.9*cos(.213*time),10.8+.23*cos(.19*time),aspect>2.8?32:36.5,0,-min(3.34,1.37*aspect),1.28,1.036,.96]
+   next=aspect<=1.2?[-145+2.8*drift,20.5,11.42,47.2,.08,0,1.96,1.11,.89]:[-139+3.8*drift,14.6+.9*cos(.213*time),10.8+.23*cos(.19*time),36.5,0,0,1.28,1.036,.96]
   }else if(at){
    if(!this.arrival)this.arrival=(this.raw||next).slice();
    const u=smooth(.04,3.46,game.finishTime);
@@ -228,7 +240,7 @@ class Lens{
    next=this.frozen.slice()
   }
   if(MAP===NIGHT){
-   if(home)next=aspect<=1.2?[146,12.8,10.8,45,0,0,1.98,.79,.64]:[143+2.85*sin(.17*time),11.84,10.548,36,0,-min(3.19,1.27*aspect),1.286,.76,.768];
+   if(home)next=aspect<=1.2?[146,12.8,10.8,45,0,0,1.98,.79,.64]:[143+2.85*sin(.17*time),11.84,10.548,36,0,0,1.286,.76,.768];
    else if(!at&&!photo){
     let u=next.slice();
     let front=abs(u[0])>86;
@@ -258,10 +270,9 @@ class Lens{
     next=u
    }
   }
-  if(home&&superWide){next=next.slice();next[5]=0}
-  if(home&&aspect<=1.2){
-   next=next.slice();next[2]*=max(1.057,.445/aspect);
-   next[6]=.95
+  if(home){
+   next[3]=preview.fov;next[5]=0;
+   if(preview.tall){next[2]*=1.057;next[6]=.95}
   }
   let pose=next;
   if(!home&&!photo&&!at&&game.launch<1.52){
@@ -313,8 +324,9 @@ class Lens{
   cam=viewScene(eye,aim,cam.angle,aspect,151);
   cam.focusZ=dot(sub(add(c.p,[0,.95,0]),cam.p),cam.dir)+(photo?this.refocus||0:at?1.64:0);
   cam.aperture=aperture*game.dof;cam.tilt=tilt;cam.exposure=game.exposure;
-  let side=home?(superWide?.48:0):(game.side||0)*.5;
+  let side=home?2*preview.x-1:(game.side||0)*.5;
   // Offset the projection instead of translating the camera through a tree or a shop.
-  return offsetView(cam,-side,home?(aspect<=1.2?.034:-.023):0)
+  offsetView(cam,-side,home?2*preview.y-1:0);
+  return game.renderer.pals.tracking(cam,game)
  }
 }

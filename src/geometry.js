@@ -63,14 +63,7 @@ class Expedition{
  }
 }
 Forest.prototype.routeCompile=function(){
- const g=this.g;
- if(!this.P.weatherSky)this.P.weatherSky=new Pipeline(g,'expedition sky',GLSL.screen,GLSL.weatherSky);
- if(MAP===NIGHT){
-  if(!this.P.street)this.P.street=new Pipeline(g,'street',GLSL.mesh,GLSL.street,'#define GROUND\n');
- }else{
-  if(!this.P.granular)this.P.granular=new Pipeline(g,'loose earth',GLSL.rutMesh,GLSL.granular,'#define GROUND\n');
-  this.traces=new WheelMarks(this)
- }
+ if(MAP!==NIGHT)this.traces=new WheelMarks(this)
 };
 Forest.prototype.routeSoil=function(cam,pass,VP){
  const hk=MAP===NIGHT,cold=MAP===WINTER;

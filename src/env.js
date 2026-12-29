@@ -48,9 +48,7 @@ void main(){
 }`;
 // A 20 byte radiance vertex, with its exact world position. The main scene
 // continues to draw the full meshes and the wet road has its own projection.
-class GlowStrip{
- constructor(g,items,moving=false){
-  this.g=g;
+function glowData(items,moving=false){
   const bins=Array.from({length:60},()=>[]),glowing=new Set([9,32,34,35,36,37,38,41,42,43,46,51,52,53,55,57,59,60,61]);
   for(let [name,o] of items){
    if(!o.instances.length||name.startsWith('tower')||o.detailOnly)continue;
@@ -87,11 +85,11 @@ class GlowStrip{
     }
    }
   }
-  this.count=bins.reduce((n,b)=>n+b.length/9,0);
-  const buf=new ArrayBuffer(this.count*20),pos=new Float32Array(buf),uv=new Uint16Array(buf),rgba=new Uint8Array(buf);
-  this.first=[];let dest=0;
+  const count=bins.reduce((n,b)=>n+b.length/9,0);
+  const buf=new ArrayBuffer(count*20),pos=new Float32Array(buf),uv=new Uint16Array(buf),rgba=new Uint8Array(buf);
+  const first=[];let dest=0;
   for(let group of bins){
-   this.first.push(dest);
+   first.push(dest);
    for(let j=0;j<group.length;j+=9,dest++){
     let t=dest*5;
     pos[t]=group[j];pos[t+1]=group[j+1];pos[t+2]=group[j+2];
@@ -101,7 +99,16 @@ class GlowStrip{
    }
    group.length=0
   }
-  this.first.push(dest);
+  first.push(dest);
+  return {count,first,buf}
+}
+function reflectionData(scene){
+ const items=Object.entries(scene),tram=([k])=>k.startsWith('tramcar');
+ return {city:glowData(items.filter(i=>!tram(i))),cars:items.filter(tram).map(item=>[item[0],glowData([item],true)])}
+}
+class GlowStrip{
+ constructor(g,{count,first,buf}){
+  this.g=g;this.count=count;this.first=first;
   this.vao=g.createVertexArray();g.bindVertexArray(this.vao);
   this.v=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.v);g.bufferData(g.ARRAY_BUFFER,buf,g.STATIC_DRAW);
   for(let [slot,n,type,offset] of [[0,3,g.FLOAT,0],[1,2,g.UNSIGNED_SHORT,12],[2,4,g.UNSIGNED_BYTE,16]]){
@@ -122,11 +129,11 @@ function cubeEye(p,id){
  return viewScene(p,add(p,FACE_DIRS[id]),PI/2,1,65,id===2?[0,0,1]:id===3?forward:[0,-1,0],.081)
 }
 class NeonGlass{
- constructor(r,scene){
-  const g=r.g,items=Object.entries(scene),tram=([k])=>k.startsWith('tramcar');
-  this.P=r.P.neon||(r.P.neon=new Pipeline(g,'street radiance',GLSL.streetRay,GLSL.streetRadiance));
-  this.city=new GlowStrip(g,items.filter(i=>!tram(i)));
-  this.cars=items.filter(tram).map(item=>({light:new GlowStrip(g,[item],true),p:item[1].instances[0]}))
+ constructor(r,scene,strips){
+  const g=r.g;
+  this.P=r.P.neon;
+  this.city=new GlowStrip(g,strips.city);
+  this.cars=strips.cars.map(([k,data])=>({light:new GlowStrip(g,data),p:scene[k].instances[0]}))
  }
  drop(){this.city.drop();for(let v of this.cars)v.light.drop()}
  update(r){

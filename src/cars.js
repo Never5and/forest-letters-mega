@@ -7,6 +7,7 @@ Forest.prototype.useTexture=async function(label){
  const pic=await createImageBitmap(new Blob([data],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
  let t=this.T[label]=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
  const W=pic.width,H=pic.height;
+ this.textureBytes.set(label,ceil(W*H*16/3));
  g.texStorage2D(g.TEXTURE_2D,1+floor(Math.log2(max(W,H))),g.RGBA8,W,H);
  g.texSubImage2D(g.TEXTURE_2D,0,0,0,g.RGBA,g.UNSIGNED_BYTE,pic);
  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
@@ -18,7 +19,7 @@ Forest.prototype.useTexture=async function(label){
 // radii and handed offsets differ. Preserve all their original faces. Fit a
 // separate moulded skin with rolled sidewalls, shoulders and sipes over them.
 // Encoded directly in the existing 16-byte vertex format, shared by four hubs.
-function tyreMould(g,id,radius){
+function tyreMould(id,radius){
  const x0=.15,z0=radius+.008,attr={lo:[-x0,-z0,-z0],span:[2*x0,2*z0,2*z0],uvRect:[0,0,1,1]};
  const section=[
   [-.329,.744],[-.334,.751],[-.339,.758],[-.343,.781],[-.346,.805],[-.347,.826],
@@ -80,7 +81,7 @@ function tyreMould(g,id,radius){
   v[j+5]=round(a[s+6]*65535);v[j+6]=round(a[s+7]*62000);
   b[j*2+14]=round(a[s+8]*255);b[j*2+15]=id===1?7:8
  }
- const geo=new Geometry(g,{a:new Uint8Array(data),i:new Uint16Array(m.i),attrib:attr});
+ const geo={a:new Uint8Array(data),i:new Uint16Array(m.i),attrib:attr};
  geo.reverse={lo:[x0,-z0,-z0],span:[-2*x0,2*z0,2*z0],uvRect:attr.uvRect};
  return geo
 }
@@ -190,52 +191,67 @@ function refineBody(data,allowed,inspect=null){
  inspect?.(tri,mid,index);
  return {a:output,i:dest.subarray(0,at),attrib:{...attrib,groups:null},added:(at-tri.length)/3,worst:sqrt(worst)}
 }
-Forest.prototype.finishPanels=function(map,desc,id){
+function prepareModel({map,desc},id){
  const allowed=new Uint8Array(256);
  if(id){
-  for(let i=0;i<desc.finish.length;i++)if([1,2,4,5,40,41].includes(desc.finish[i]))allowed[i]=1
+  for(let i=0;i<desc.finish.length;i++)if([1,2,4,5,40,41].includes(desc.finish[i]))allowed[i]=1;
+  map.tyres=tyreMould(id,FLEET[id].rad)
  }else for(let k of [4,7,14,35,37,40,42,81,85])allowed[k]=1;
- this.panelDetail=0;this.panelOffset=0;
+ let panelDetail=0,panelOffset=0;
  for(let name of ['enamel','glazing']){
   let mesh=refineBody(map[name],allowed);
   if(mesh){
-   this.car[name+'Plus']=new Geometry(this.g,mesh);
-   this.panelDetail+=mesh.added;this.panelOffset=max(this.panelOffset,mesh.worst)
+   map[name+'Plus']=mesh;
+   panelDetail+=mesh.added;panelOffset=max(panelOffset,mesh.worst)
   }
  }
+ const actual=desc.meshes.filter(q=>!['compact','ring0','ring1'].includes(q.name)).reduce((a,q)=>a+q.c/3*(q.name.startsWith('rim')?2:1),0);
+ return {map,panelDetail,panelOffset,actual,wheels:desc.wheels,colors:desc.colors,finish:desc.finish}
+}
+// Each car keeps its own vertex buffers. A selection rebinds the palette
+// and the wheels; routes never invalidate vehicle geometry.
+Forest.prototype.uploadModel=async function(map){
+ const car={},g=this.g;
+ let mark=performance.now();
+ try{
+  for(const [name,mesh] of Object.entries(map)){
+   const geo=car[name]=new Geometry(g,mesh);
+   if(mesh.reverse)geo.reverse=mesh.reverse;
+   if(performance.now()-mark>5){await nextFrame();mark=performance.now()}
+  }
+ }catch(e){for(let o of Object.values(car))o.drop();throw e}
+ return car
 };
-Forest.prototype.switchCar=async function(id){
- const spec=FLEET[id],g=this.g;
- if(this.id===id)return;
- // Fetch the original pack in parallel with the main assembly and decode
- // sequentially so that peak CPU memory stays predictable.
- const fullBytes=this.original&&!id?assetBytes(this.files['full.gz']).catch(()=>null):null;
- let [data]=await Promise.all([decodeFile(this.files[spec.mesh+'.gz'],true),this.useTexture(spec.plate)]);
- const {map,desc}=data;
- for(let v of [this.car,this.fullCar])if(v)for(let o of Object.values(v))o.drop();
- this.id=id;this.spec=spec;this.generation=(this.generation||0)+1;
- this.fullPending=null;this.fullCar=null;
- this.car={};for(let name in map)this.car[name]=new Geometry(g,map[name]);
- this.wheels=desc.wheels;this.palette(desc.colors,desc.finish);
- if(id)this.car.tyres=tyreMould(g,id,spec.rad);
- this.finishPanels(map,desc,id);
- this.more=this.files['full.gz'];
- this.actual=desc.meshes.filter(q=>!['compact','ring0','ring1'].includes(q.name)).reduce((a,q)=>a+q.c/3*(q.name.startsWith('rim')?2:1),0);
- if(this.original)try{await this.fineCar(fullBytes)}catch{this.original=false;this.modelWarning=true}
+Forest.prototype.modelReady=function(id){
+ const spec=FLEET[id];
+ if(this.models[id])return this.models[id];
+ return this.models[id]=Promise.all([
+  this.shop.build('car',id,this.files[spec.mesh+'.gz']),this.useTexture(spec.plate)
+ ]).then(async([{map,...props}])=>{
+  const car=await this.uploadModel(map);
+  return {id,spec,car,...props}
+ }).catch(e=>{delete this.models[id];throw e})
 };
-Forest.prototype.fineCar=async function(source=null){
+Forest.prototype.originalReady=function(){
+ if(!this.hiRes)this.hiRes=this.shop.build('full',0,this.files['full.gz'])
+  .then(map=>this.uploadModel(map)).catch(e=>{this.hiRes=null;throw e});
+ return this.hiRes
+};
+Forest.prototype.fineCar=async function(){
  if(this.id!==0)return this.car;
- if(this.fullCar)return this.fullCar;
- if(this.fullPending)return this.fullPending;
- let ticket=this.generation;
- this.fullPending=(async()=>{
-  const {map}=await decodeFile(source?await source:this.more,true);
-  if(ticket!==this.generation)return;
-  const high={};
-  for(let id in map)high[id]=new Geometry(this.g,map[id]);
-  this.fullCar=high;return high
- })().catch(e=>{if(ticket===this.generation)this.fullPending=null;throw e});
- return this.fullPending
+ const full=await this.originalReady();
+ this.completeMega=full;
+ if(this.id===0)this.fullCar=full;
+ return full
+};
+Forest.prototype.useModel=function(model,full){
+ if(this.id!==model.id){
+  const {colors,finish,...props}=model;
+  Object.assign(this,props);
+  this.palette(colors,finish)
+ }
+ this.fullCar=model.id?null:full||this.completeMega||null;
+ if(full)this.completeMega=full
 };
 Forest.prototype.drawCar=function(cam,pass,VP){
  const g=this.g,cast=pass>=3,small=pass!==0||this.quality===0;

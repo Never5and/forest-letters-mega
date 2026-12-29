@@ -59,12 +59,14 @@ class Letter{
   }
   selected('gfx',this.quality);
   const r=this.renderer=new Forest(canvas,gl,this.quality);
+  const desktop=!mobile&&/NVIDIA|Radeon RX/i.test(gpu)&&(navigator.deviceMemory||8)>=8;
+  r.textureBudget=(desktop?464:mobile?218:268)*1048576;
   this.report=report;this.meter.setup(r,mobile);
   if(!REVIEW)setTimeout(()=>this.audio.preflight(),52);
   await r.prepare(files,report,this.route,this.model);
   if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2);this.store()}
   this.car=new Ride(r.wheels,r.spec);
-  this.loaded=true;
+  this.loaded=true;this.queueStart();
   this.home();
   this.draw(.016,true);report(.98);
   if(REVIEW){
@@ -78,22 +80,52 @@ class Letter{
   report(1);
   if(!REVIEW){this.clock=performance.now();requestAnimationFrame(t=>this.run(t))}
  }
+ // The selection lives independently of the active route. Keep the menu
+ // interactive and resolve every async hand-off against the latest ticket.
+ queueStart(auto=null){
+  this.queuedStart=auto;
+  for(const [key,mode] of [['go',false],['tour',true]]){
+   $(key).setAttribute('aria-busy',String(auto===mode))
+  }
+ }
  async selectRide(route,id){
-  if(this.switching||!this.loaded||!ROUTES[route]||!FLEET[id])return;
-  if(this.route===route&&this.model===id)return;
-  this.switching=true;this.loaded=false;
-  this.route=route;this.model=id;updateGarage(this);this.page('load');this.report(.02);this.audio.select();
+  if(!this.loaded||!ROUTES[route]||!FLEET[id]||this.state!=='home')return;
+  if(this.route===route&&this.model===id&&!this.choiceError)return;
+  const ticket=this.request=(this.request||0)+1;
+  const wanted=()=>this.request===ticket&&!this.lost;
+  this.choiceError=false;this.switching=true;this.queueStart();
+  this.route=route;this.model=id;updateGarage(this);this.preview.resize();
+  this.audio.select();this.store();$('notice').classList.remove('on');
+  const r=this.renderer;
   try{
-   const r=this.renderer;
-   await r.rebuild(route,id,this.report);
+   if(!REVIEW){
+    // Let rapid key repeats or taps settle before building a new location.
+    const delay=r.route===route&&r.models[id]?0:r.shop.roads.has(route)?48:122;
+    if(delay)await new Promise(resolve=>{
+     const timer=setTimeout(resolve,delay);
+     this.wakeChoice=()=>{clearTimeout(timer);resolve()}
+    });
+    if(!wanted())return;
+    this.wakeChoice=null;
+    await nextFrame()
+   }
+   if(!wanted()||!await r.rebuild(route,id,undefined,wanted)||!wanted())return;
    this.car=new Ride(r.wheels,r.spec);
    if(REVIEW&&window.game)window.game.car=this.car;
    if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2)}
-   this.loaded=true;this.home();this.draw(0,true);this.store();this.clock=performance.now()
+   const queued=this.queuedStart;
+   this.switching=false;this.queueStart();
+   if(this.state==='home')this.home();
+   else{this.time=0;this.lens.reset();updateGarage(this);this.readout()}
+   this.store();this.clock=performance.now();
+   if(queued!=null&&this.state==='home')this.start(queued);
+   this.draw(0,true);this.preview.hide()
   }catch(e){
-   console.error(e);this.fail('场景载入未完成，请检查网络后重试。')
+   if(!wanted())return;
+   this.switching=false;this.choiceError=true;this.queueStart();
+   this.notify('这段旅程还没有准备好，请检查网络后再点一次出发。',5600);
    if(REVIEW)throw e
-  }finally{this.switching=false}
+  }
  }
  fail(message){
   this.mail?.leave();
@@ -106,22 +138,32 @@ class Letter{
   clearTimeout(this.noticeTimer);this.noticeTimer=setTimeout(()=>$('notice').classList.remove('on'),duration)
  }
  page(state){
+  if(this.queuedStart!=null&&state!=='home')this.queueStart();
   if(['done','reading','arrive'].includes(this.state)&&state!=='done'&&state!==this.state)this.mail?.leave();
   this.state=state;this.meter.reset();if(state==='pause'||state==='done')this.meter.readTrip();document.body.dataset.page=state;document.body.classList.remove('clean');$('notice').classList.remove('on');
   this.devices.cancel();this.dirty=true;this.audio?.update(true)
  }
  home(){
-  updateGarage(this);this.page('home');this.car.jump(0);this.renderer.traces?.reset();this.time=0;this.elapsed=0;this.finishTime=0;this.glow=.062;
+  this.renderer.pals.clear();this.lens.subject=null;
+  updateGarage(this);this.page('home');if(this.switching||this.choiceError)return;
+  this.car.jump(0);this.renderer.traces?.reset();this.time=0;this.elapsed=0;this.finishTime=0;this.glow=.062;
   this.lens.set(0);this.lens.reset();this.cruise=false;this.readout();
   if(this.renderer.modelWarning){this.notify('原模未能载入，暂用精细画质。可在设置里重试。',4100);this.renderer.modelWarning=false}
  }
  start(auto=false){
+  if(this.choiceError)this.selectRide(this.route,this.model);
+  if(this.switching){
+   this.audio.init();this.queueStart(auto);this.wakeChoice?.();return
+  }
   this.meter.newTrip();$('liveFps').textContent='';this.cruise=auto;this.lastAuto=auto;this.page('drive');
   this.elapsed=this.time=this.launch=this.finishTime=0;
-  this.glow=.062;this.lens.set(auto?4:0);this.lens.reset();this.car.jump(0);this.renderer.traces?.reset();this.renderer.traces?.step(this.car);this.audio.init();this.readout();this.clock=performance.now();
+  this.glow=.062;this.lens.set(auto?4:0);this.lens.reset();this.lens.subject=null;this.car.jump(0);
+  this.renderer.pals.begin(this.car,this.route,this.model);
+  this.renderer.traces?.reset();this.renderer.traces?.step(this.car);this.audio.init();this.readout();this.clock=performance.now();
   if(auto)this.notify(this.touch?'巡游中　触碰踏板可接管':'巡游中　按方向键可接管',3200)
  }
  escape(){
+  if(this.state==='home'&&this.queuedStart!=null){this.queueStart();return}
   if(this.state==='photo'){this.togglePhoto();return}
   if(this.state==='drive'){this.pause();return}
   if(this.state==='pause'){this.page('drive');this.clock=performance.now();return}
@@ -165,7 +207,10 @@ class Letter{
    this.lens.view(this,0,this.renderer.width/this.renderer.height);
    this.lens.frozen=this.lens.raw?.slice()||[0,24,12.5,38,1,0,1,1,1.26];
    this.saved={aperture:this.dof,exp:this.exposure,az:this.lens.orbitX,y:this.lens.orbitY,z:this.lens.zoom};
-   this.page('photo');this.resetPhoto()
+   this.page('photo');this.resetPhoto();
+   const pals=this.renderer.pals;
+   $('palToggle').hidden=!pals.options().length;
+   if(pals.active)this.focusPal()
   }else if(this.state==='photo'){
    let b=this.saved;
    this.dof=b.aperture;this.exposure=b.exp;this.lens.orbitX=b.az;this.lens.orbitY=b.y;this.lens.zoom=b.z;
@@ -174,10 +219,10 @@ class Letter{
  }
  focusPal(dir=0){
   if(this.state!=='photo')return;
-  const L=this.lens,pals=this.renderer.pals.live.filter(p=>abs(p.slot)<8);
+  const L=this.lens,pals=this.renderer.pals.options();
   const i=pals.findIndex(p=>p.id===L.subject);
   const select=dir!==0||i<0;
-  const idx=i<0?0:(i+pals.length+dir)%pals.length;
+  const idx=i<0?max(0,pals.findIndex(p=>p.stop===this.renderer.pals.active?.stop)):(i+pals.length+dir)%pals.length;
   if(!select||!pals.length){this.resetPhoto();return}
   L.subject=pals[idx].id;L.orbitX=L.orbitY=L.refocus=0;L.zoom=1;
   $('photoLabel').hidden=true;$('palNav').hidden=false;
@@ -247,11 +292,11 @@ class Letter{
   $('hint').style.opacity=this.elapsed>6.4||this.cruise?0:1
  }
  tick(dt,held){
-  if(this.lost||!this.loaded)return;
+  if(this.lost||!this.loaded||this.switching||this.choiceError)return;
   if(this.state==='home'){this.time+=dt;return}
   if(this.state==='drive'){
    if(this.cruise&&(held.gas||held.stop||held.slow||abs(held.steer)>.02))this.touchDrive();
-   this.time+=dt;this.elapsed+=dt;this.launch+=dt;
+   this.elapsed+=dt;dt=this.renderer.pals.progress(this,dt);this.time+=dt;this.launch+=dt;
    let n=ceil(dt*119.999);
    for(let j=0;j<n;j++){
     if(this.car.step(dt/n,held,this.cruise,this.assisted)){
@@ -282,7 +327,7 @@ class Letter{
   let elapsed=(t-this.clock)*.001;this.clock=t;
   let dt=min(.095,elapsed),input=this.devices.sample();
   if(t<this.clock){requestAnimationFrame(next=>this.run(next));return}
-  if(!document.hidden&&this.loaded){
+  if(!document.hidden&&this.loaded&&!this.switching&&!this.choiceError){
    this.tick(dt,input);
    if(this.dirty||['drive','arrive','home','done'].includes(this.state)){
     this.meter.begin();this.draw(dt,this.dirty);this.meter.record(t,elapsed)

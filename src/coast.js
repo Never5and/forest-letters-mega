@@ -149,8 +149,8 @@ function seaGrid(){
 }
 // Two normalized channels preserve 16-bit beach height and give hardware-
 // filtered samples even on WebViews without linear float filtering.
-function shoreAtlas(r){
- const g=r.g,W=288,H=g.getParameter(g.MAX_TEXTURE_SIZE)<3408?1704:3408;
+function shoreField(limit){
+ const W=288,H=limit<3408?1704:3408;
  const data=new Uint8Array(W*H*2);
  for(let j=0;j<H;j++){
   let s=j*(568/H)-68,c=centre(s),base=rise(s),span=width(s);
@@ -160,6 +160,10 @@ function shoreAtlas(r){
    data[k]=raw>>8;data[k+1]=raw&255
   }
  }
+ return data
+}
+function shoreAtlas(r,data){
+ const g=r.g,W=288,H=data.length/(2*W);
  const t=r.T.heights=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
  g.texImage2D(g.TEXTURE_2D,0,g.RG8,W,H,0,g.RG,g.UNSIGNED_BYTE,data);
  for(let k of [g.TEXTURE_MAG_FILTER,g.TEXTURE_MIN_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.LINEAR);
@@ -169,7 +173,6 @@ class Surf{
  constructor(r){
   const g=r.g;
   this.r=r;
-  if(!r.P.ocean)r.P.ocean=new Pipeline(g,'tide',GLSL.seaVS,GLSL.sea);
   this.surface=new Geometry(g,seaGrid())
  }
  render(cam,pass){
@@ -185,7 +188,7 @@ class Surf{
 }
 
 function createCoast(w,r){
- r.extras=new Surf(r);
+ if(r)r.extras=new Surf(r);
  const {at,put,define,random:R}=w;
  const tint=()=>mul([R(.87,1.13),R(.93,1.11),R(.78,1.18)],R(.817,1.16));
  define('lighthouse',headlandTower(),196,'prop',23);
