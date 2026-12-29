@@ -115,8 +115,8 @@ section.is-open .ribbon:after{content:"";width:2px;position:absolute;top:-3px;bo
 </style>
 <main>
 <header>
- <a class="brand" href="../?v=231"><svg viewBox="0 0 29 22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2" width="26" height="18" rx="2.5"/><path d="m2 3 12.5 10L27 3m-17 7L2 19m17-9 8 9"/></svg><h1>你的理想来信，请查收</h1><span>四季对照</span></a>
- <a class="play" id="go" href="../?v=231&amp;route=hk&amp;car=l9"><b>试玩这条路线</b><svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+ <a class="brand" href="../?v=232"><svg viewBox="0 0 29 22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2" width="26" height="18" rx="2.5"/><path d="m2 3 12.5 10L27 3m-17 7L2 19m17-9 8 9"/></svg><h1>你的理想来信，请查收</h1><span>四季对照</span></a>
+ <a class="play" id="go" href="../?v=232&amp;route=hk&amp;car=l9"><b>试玩这条路线</b><svg viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
 </header>
 <div class="row"><nav id="routes" aria-label="切换场景"></nav><div class="rationale">左右拖动分隔线，比较同一机位</div></div>
 <figure>
@@ -185,7 +185,7 @@ async function show(i,change=false){
  const s=scenes[i],id=++serial;
  if(change)history.replaceState(null,'','#'+s.route);
  buttons.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
- $('go').href='../?v=231&route='+s.route+'&car='+s.car+'&quality=original';
+ $('go').href='../?v=232&route='+s.route+'&car='+s.car+'&quality=original';
  $('counter').textContent='全线物件 '+s.old+' → '+s.cur+' 万面';
  $('car').textContent=s.brand;$('story').textContent=s.info;
  $('notice').hidden=false;$('notice').textContent='正在取景…';

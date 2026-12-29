@@ -98,3 +98,17 @@ body:not([data-page=home]) #creator{display:none}
  .welcome .eyebrow{visibility:hidden}
  .welcome{top:41.5%}
 }
+
+/* Keep the three volume sliders together without clipping the key guide. */
+@media(min-width:760px) and (min-height:621px) and (max-height:900px){
+ .options{width:min(87vw,620px);padding:clamp(11px,10vh - 51px,33px) 32px;gap:clamp(7px,4vh - 18px,18px)}
+ .options .form{row-gap:clamp(4px,3vh - 15px,11px)}
+ .options .legend{grid-template-columns:1fr 1fr;gap:3px 15px;padding-top:10px;font-size:12px;line-height:1.5}
+}
+@media(max-width:759px) and (min-height:501px) and (max-height:726px){
+ .options{gap:8px;padding-block:13px}
+ .options .form{row-gap:5px}
+ .options .legend{padding-top:8px;gap:3px;line-height:1.4}
+}
+@media(max-height:616px) and (max-aspect-ratio:6/5){.options .legend{display:none}}
+@media(max-height:285px) and (orientation:landscape){.options{padding-block:6px}.options .form{row-gap:1px}}

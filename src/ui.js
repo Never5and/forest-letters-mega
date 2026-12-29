@@ -179,7 +179,7 @@ function bindInterface(game){
    if(game.state==='prefs')game.store()
   }
  };
- slider('focusRange','dof');slider('musicLevel','music');slider('airLevel','air');slider('ev','exposure');slider('aperture','dof');
+ slider('focusRange','dof');slider('musicLevel','music');slider('airLevel','air');slider('palLevel','palVolume');slider('ev','exposure');slider('aperture','dof');
  $('focal').oninput=()=>{game.lens.refocus=+($('focal').value)/100;putSlider('focal',round(game.lens.refocus*100));game.dirty=true};
  for(let [id,key] of [['target60','target60'],['showFps','showFps'],['helpSteer','assisted'],['useTouch','touch'],['lamps','head']]){
   $(id).checked=game[key];

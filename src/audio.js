@@ -1,7 +1,8 @@
 // One continuous score. Ambiences follow the road, including route changes on the title screen.
 class ForestAudio{
  constructor(files,game){
-  this.game=game;this.stems={};this.pending={};this.files=files
+  this.game=game;this.stems={};this.pending={};this.files=files;
+  this.clips={};this.palVoice=null
  }
  // Prepare a suspended output during asset loading. No buffers, tracks
  // or decoders start until a play or unmute gesture.
@@ -21,7 +22,53 @@ class ForestAudio{
   const master=this.master=ctx.createGain();
   let limit=ctx.createDynamicsCompressor();limit.threshold.value=-6;limit.ratio.value=4;limit.knee.value=4;
   master.connect(limit).connect(ctx.destination);master.gain.value=0;
-  ctx.resume().catch(()=>{});this.select()
+  ctx.resume().catch(()=>{});
+  this.palReady=Promise.all(['palfind','palhop'].map(k=>this.loadPal(k)));
+  this.select()
+ }
+ // The jump recording has two separate attacks. Slice it on the animation
+ // clock, so entering photo mode in mid-air cannot play the landing early.
+ async loadPal(name){
+  try{
+   const bytes=await assetBytes(this.files[name+'.mp3']);
+   this.clips[name]=await this.ctx.decodeAudioData(bytes.buffer)
+  }catch(e){this.cueError=String(e);console.warn('未能载入同学音效',name)}
+ }
+ palCue(kind,stop){
+  const ctx=this.ctx,app=this.game;
+  if(!ctx||ctx.state!=='running'||app.muted||!app.palVolume||document.hidden||app.state!=='drive')return;
+  const found=kind==='find',land=kind==='land',buffer=this.clips[found?'palfind':'palhop'];
+  if(!buffer)return;
+  this.stopPal();
+  const sound=ctx.createBufferSource(),level=ctx.createGain();
+  sound.buffer=buffer;
+  // Keep the discovery interval constant. Give each hat a subtle, repeatable
+  // pitch on both halves of its hop, without retiming the actual touchdown.
+  if(!found)sound.playbackRate.value=1+(((stop.id*7)%10)-4.5)*.014;
+  level.gain.value=clamp(app.palVolume);
+  const pan=ctx.createStereoPanner?.();
+  sound.connect(level);
+  if(pan){
+   pan.pan.value=land?stop.slot*.055:stop.side*(found?.2:.125);
+   level.connect(pan).connect(this.master)
+  }else level.connect(this.master);
+  const voice=this.palVoice={sound,level};
+  sound.onended=()=>{
+   sound.disconnect();level.disconnect();pan?.disconnect();
+   if(this.palVoice===voice)this.palVoice=null
+  };
+  // Offsets are in the source recording, independent of playback rate.
+  if(found)sound.start(ctx.currentTime);
+  else if(land)sound.start(ctx.currentTime,.881);
+  else sound.start(ctx.currentTime,0,.32)
+ }
+ stopPal(){
+  if(!this.palVoice)return;
+  const {sound,level}=this.palVoice,t=this.ctx.currentTime;
+  this.palVoice=null;
+  if(document.hidden){sound.stop();return}
+  level.gain.setTargetAtTime(0,t,.006);
+  sound.stop(t+.035)
  }
  keys(){return ['tune','roll',...[ ['ambience','brook'],['rainfall'],['surf'],['pinewind'] ][this.game.route]]}
  select(){
@@ -29,7 +76,7 @@ class ForestAudio{
   const keys=this.keys();
   for(let k in this.stems)if(!keys.includes(k))this.expire(k);
   this.update(true);
-  this.ready=Promise.all(keys.map(k=>this.load(k))).then(()=>this.update(true))
+  this.ready=Promise.all([this.palReady,...keys.map(k=>this.load(k))]).then(()=>this.update(true))
  }
  expire(k){
   let stem=this.stems[k],ctx=this.ctx;
@@ -76,6 +123,7 @@ class ForestAudio{
   const ctx=this.ctx,app=this.game,t=ctx.currentTime;
   if(!force&&this.t!=null&&t-this.t<.043)return;
   this.t=t;
+  if(this.palVoice&&(app.state!=='drive'||app.muted||!app.palVolume||document.hidden))this.stopPal();
   let state=app.state,s=app.car.s,v=abs(app.car.v),amb=app.air,suspended=state==='pause'||state==='prefs',stop=suspended||state==='photo';
   let route=app.route,river=route?0:smooth(36,7,abs(s-BR)),gas=stop?0:smooth(.0,4.37,v);
   let vol={tune:app.music*.965,ambience:route?0:.67*amb,brook:river*amb*(1.13+river*.25),

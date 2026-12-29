@@ -26,7 +26,8 @@ def bundle(web=False):
         if not re.fullmatch(r'[A-Za-z0-9_-]+\.[a-z0-9]+', name):
             raise ValueError('Unsupported resource name ' + name)
         data = (ASSET_DIR / name).read_bytes()
-        if web:
+        # Short one-shots travel with the page, even on the streaming build.
+        if web and name not in {'palfind.mp3', 'palhop.mp3'}:
             stamp = hashlib.sha256(data).hexdigest()[:12]
             images[name] = './src/assets/' + name + '?rev=' + stamp
         else:

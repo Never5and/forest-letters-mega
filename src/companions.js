@@ -632,14 +632,17 @@ class RoadPals{
    }
    if(p&&c.v>=0&&c.s>=p.s-3.214-max(0,c.v)*.224){
     this.active={stop:p,time:0,landed:false};
+    game.audio.palCue('find',p)
     this.frontAngle=null;
     $('notice').classList.remove('on')
    }
   }
   const f=this.active;if(!f)return dt;
-  f.time+=dt;
+  const before=f.time;f.time+=dt;
+  if(before<LEAP_AT&&f.time>=LEAP_AT)game.audio.palCue('leap',f.stop);
   if(!f.landed&&f.time>=LANDED_AT){
-   f.landed=true;this.count=f.stop.i+1;this.noticeUntil=game.elapsed+2.12;this.trackHud()
+   f.landed=true;this.count=f.stop.i+1;this.noticeUntil=game.elapsed+2.12;this.trackHud();
+   game.audio.palCue('land',f.stop)
   }
   if(f.time>=SHOT_END){
    this.active=null;return dt

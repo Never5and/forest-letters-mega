@@ -112,7 +112,7 @@ function updateGarage(game){
 
  $('view').setAttribute('aria-label','驾驶理想 '+m.name+' '+m.edition+'，从'+r.name+'前往'+r.to);
  $all('#lighting button').forEach((b,i)=>b.textContent=r.lights[i]);
- write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　车顶同行版 2.3.1');
+ write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　车顶同行版 2.3.2');
  setIcon('sprig',game.route===0?'sprig':game.route===1?'mail':'ridge')
 }
 function setDisplay(game){

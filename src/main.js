@@ -3,10 +3,10 @@ class Letter{
  constructor(){
   this.state='load';this.time=0;this.elapsed=0;this.lastAuto=false;
   this.launch=0;this.finishTime=0;this.glow=.062;this.light=0;this.exposure=1;this.head=true;
-  this.dof=1;this.music=.84;this.air=.68;this.muted=false;this.assisted=true;this.touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+  this.dof=1;this.music=.84;this.air=.68;this.palVolume=.78;this.muted=false;this.assisted=true;this.touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
   this.quality=/iPhone|Android|iPad/i.test(navigator.userAgent)?0:2;this.dirty=true;this.remembered=false;
   this.target60=true;this.showFps=false;this.display=0;this.side=0;this.meter=new FrameMeter(this);
-  this.settings=['target60','showFps','display','music','air','muted','dof','light','head','assisted','touch','quality','route','model'];
+  this.settings=['target60','showFps','display','music','air','palVolume','muted','dof','light','head','assisted','touch','quality','route','model'];
   this.route=this.model=0;
   if(!REVIEW)try{
    let data=JSON.parse(localStorage.getItem('forest-letters-1')||'{}');
