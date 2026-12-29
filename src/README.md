@@ -17,7 +17,8 @@
 | --- | --- |
 | `index.html`、`style.css`、`ui.js`、`garage.js` | 控件、车型和地图、键盘、触屏、标准手柄与连屏布局 |
 | `main.js`、`drive.js`、`audio.js` | 状态机、车辆运动、轮胎、运镜、拍照、签收和分轨声音 |
-| `letters.js`、`mail.js`、`mail.css` | 信件正文、朗读时间、随机抽取、邮戳、信匣与本地存档 |
+| `companions.js` | 绒毛、眼睛与十种帽子的模型和材质、道路编队、跳跃、眨眼、摆手、倒影与角色特写 |
+| `letters.js`、`mail.js`、`mail.css` | 信件正文、随机抽取、邮戳、信匣与本地存档 |
 | `loader.js`、`math.js`、`cars.js` | 按路线加载、二进制网格、车身曲面细分与轮胎花纹 |
 | `nature.js`、`maps.js`、`scene.js` | 路线、地形、森林、桥和木屋 |
 | `world.js`、`geometry.js`、`coast.js`、`winter.js` | 地图生命周期、环境构件、海岸和雪岭 |

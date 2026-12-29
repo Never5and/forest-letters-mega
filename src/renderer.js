@@ -216,7 +216,8 @@ class Forest{
  newLight(){
   const g=this.g,level=this.quality,N=[1024,1536,2048][level],M=[1024,1536,2048][level];
   this.target('near',N,N,2);this.target('far',M,M,2);
-  this.target('work',N,N,2);this.target('carDepth',[384,512,768][level],[384,512,768][level],2);this.baking=null;
+  const dynamic=[768,1024,1536][level];
+  this.target('work',N,N,2);this.target('carDepth',dynamic,dynamic,2);this.baking=null;
   this.texels=[1.33/N,1.02/M];
   this.prepareCube();
   this.farCentre=[1e6,0,0];this.probeCentre=[1e6,0,0];this.prevSun=0;this.frame=0;
@@ -446,7 +447,8 @@ class Forest{
   if(pass!==2){
    const before=this.tris;
    this.drawCar(cam,pass,cam.m);
-   if(!pass)this.carTriangles=this.tris-before
+   if(!pass)this.carTriangles=this.tris-before;
+   this.pals.draw(cam,pass)
   }
   if(pass===0){this.effects.draw(cam,this.vehicle,this.shared);this.weather?.draw(cam,this.vehicle,this.shared)}
  }
@@ -521,7 +523,7 @@ class Forest{
   let u={...this.depths(cam),observer:cam.p,depthZ:7,quality:this.quality};
   this.output(B.haze);this.bind(9,B.frame.c);P.haze.use().each(c).each(u).set('litSurface',9);this.screen();
   this.output(B.photo);this.bind(8,B.haze.c);
-  let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1};
+  let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1,closeFocus:cam.companion?1:0};
   P.pre.use().each(c).each(u).each(d).each({veil:8,sceneColor:9});this.screen();
   this.output(null);this.bind(5,B.photo.c);g.generateMipmap(g.TEXTURE_2D);
   if(this.photoSampling){this.addSample(c,u,d);return}
@@ -555,7 +557,7 @@ class Forest{
     lightCol:this.sunColor,skyCol:this.skyColor,sunGlow:this.sunGlow,sun:this.sun,env:0,shadow1:1,shadow2:2,randTex:3,mirror:4,reflection:14,mirrorOn:this.quality>0||MAP===NIGHT?1:0,localProbe:1,planeY,texels:this.texels};
   if(MAP===NIGHT){
    this.extras.update(time);this.shared.tramLights=this.extras.headlights;
-   this.shared.tailLine=REAR_LED[this.id];this.shared.frontLine=FRONT_LED[this.id];cam=guardStreet(cam,this)
+   this.shared.tailLine=REAR_LED[this.id];this.shared.frontLine=FRONT_LED[this.id];if(!cam.companion)cam=guardStreet(cam,this)
   }
   if(MAP===WINTER){
    let spots=this.warm||(this.warm=mat(24));spots.fill(0);
@@ -568,6 +570,7 @@ class Forest{
    this.shared.warmLights=spots
   }
   g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE);
+  this.pals.step(cam,vehicle,time,config);
   this.drawShadows(cam,time,force);
   // Mouse or touch motion changes the eye, not the car's environment.
   this.reflectionMotion(cam,time);

@@ -137,9 +137,12 @@ Forest.prototype.drawShadows=function(cam,tick,force){
  }
  // The car keeps a separate high-density, live depth projection, including
  // its wheels. No full scene redraw while moving the vehicle or orbiting.
- let vm=this.anchor(this.focus,4.17,B.carDepth);
+ // Double the live extent and resolution together to retain the wheel's
+ // shadow density while covering the companions on both verges.
+ const center=[this.focus[0]-.5*this.vehicle.d,this.focus[1],this.focus[2]];
+ let vm=this.anchor(center,8.34,B.carDepth);
  this.output(B.carDepth);g.clear(g.DEPTH_BUFFER_BIT);
- this.drawCar(cam,3,vm);
+ this.drawCar(cam,3,vm);this.pals.castDepth(vm);
  g.disable(g.POLYGON_OFFSET_FILL);g.colorMask(true,true,true,true);
  this.shared.lm1=this.lm1;this.shared.lm2=this.lm2;
  this.shared.carShadow=15;this.shared.carProj=vm;this.shared.carTexel=1.2/B.carDepth.w;

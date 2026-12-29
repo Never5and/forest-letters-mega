@@ -1203,7 +1203,7 @@ uniform sampler2D sceneColor,veil;
 uniform vec3 sun,skyCol,sunGlow;
 uniform int climate;
 uniform float lightingMode;
-uniform float focusZ,aperture,tilt,exposure;
+uniform float focusZ,aperture,tilt,exposure,closeFocus;
 void main(){
  float z=distanceAt(vUV);
  vec3 D=ray(vUV),V=normalize(D);
@@ -1258,7 +1258,7 @@ void main(){
  color+=sunGlow*pow(sunView,18.)*.054+sunGlow*.61*pow(sunView,256.);
  float delta=(z-focusZ)/max(z,1.3);
  float band=vUV.y-.396;
- float circle=(delta*.482+band*tilt*.791);
+ float circle=delta*mix(.482,1.423,closeFocus)+band*tilt*.791;
  float blur=sign(circle)*smoothstep(.209,1.28,abs(circle))*aperture;
  frag=vec4(max(vec3(.0),color*exposure),.5+.49*clamp(blur,-1.,1.));
 }`;

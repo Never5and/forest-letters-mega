@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#132920">
 <meta name="description" content="在四条移轴风景路线上驾驶理想 MEGA、i6 或 L9 Livis，每送达一次，就会收到一封写给你的信。">
 <meta property="og:title" content="你的理想来信，请查收">
-<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，去送一封信，听一封回信。">
+<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，和戴着十款帽子的理想同学一起送信。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://never5and.github.io/forest-letters-mega/docs/screenshots/00.jpg">
 <meta property="og:url" content="https://never5and.github.io/forest-letters-mega/">
@@ -494,6 +494,28 @@ body.touch #gameplay::after{display:none}
 }
 /* Keep the brief driving prompt in its own fixed position. */
 body[data-page=drive] #notice{transition:none;transform:translateX(-50%)}
+#palToggle,#palNav{position:absolute;top:max(var(--padY),env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;height:46px;border-radius:34px;pointer-events:auto;white-space:nowrap;border:1px solid #fff7dc63;color:var(--warm);font:14px var(--sans);background:#0c211cba;backdrop-filter:blur(12px)}
+#palToggle{left:max(var(--edge),env(safe-area-inset-left));gap:.61em;padding:0 1.18em;width:auto}
+#palToggle svg{width:1.64em;height:1.5em;stroke-linecap:round}
+#palNav{left:50%;transform:translateX(-50%);min-width:15em;gap:.22em}
+#palNav button{height:100%;width:3.1em;flex:none;border-radius:50%}
+#palNav b{font-weight:500;letter-spacing:.056em}
+#palNav small{font:italic .94em Georgia,serif;color:var(--gold);margin-left:.37em}
+#palNav button svg{width:1.3em;height:1.3em}
+#prevPal svg{transform:rotate(180deg)}
+@media(max-width:690px),(max-height:480px){
+ #photoLabel{visibility:hidden}
+ #palToggle,#palNav{height:39px;font-size:12px}
+ #palToggle{padding:0 .77em;gap:.43em}
+ #palNav{left:56%;min-width:auto;gap:0}
+ #palNav button{width:2.75em}
+}
+@media(max-width:420px){
+ #palToggle{left:3vw}
+ #palToggle[aria-pressed=true] svg{display:none}
+ #palNav small{display:none}
+ #palNav{left:54%}
+}
 
 /* Common title, with a red seal typeset from the same calligraphy as the brush lettering. */
 #loadingTile{width:min(94vw,880px)}
@@ -529,7 +551,7 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 #done,#album{--seal:#a54530;--edgeInk:#527665;--nightInk:#233a36;--ix:min(4.7vw,9.5vh);padding:0 var(--ix);text-shadow:none}
 #done{background:linear-gradient(90deg,rgba(var(--sceneTint),.35),transparent 70%)}
 #keepsake{width:clamp(452px,min(44vw,81vh),1270px);display:flex;flex-direction:column;align-items:stretch;gap:clamp(9px,1.68vh,29px);max-height:min(94vh,calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px));font-size:clamp(13px,min(1.26vw,2.09vh),32px)}
-.deliveryLine,.paperHead,.address>div,#readingBar,#expect,#postalChoices,.boxHead,#allLetters{display:flex;align-items:center}
+.deliveryLine,.paperHead,.address>div,#expect,#postalChoices,.boxHead,#allLetters{display:flex;align-items:center}
 .deliveryLine{flex-wrap:wrap;row-gap:.35em;column-gap:1em;font-size:.93em;color:var(--warm);text-shadow:0 2px 10px #000b}
 #postmark{display:flex;align-items:center;gap:.65em;letter-spacing:.085em}
 #postmark:before{content:'';height:.48em;width:.48em;background:#ffde9c;border-radius:50%;box-shadow:0 0 .72em #ffd685ab}
@@ -553,29 +575,13 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 #stampArt{position:relative;width:4.45em;height:4.45em;border:1.65px solid var(--edgeInk);border-radius:50%;transform:rotate(-10deg);background:#fff9e6de}
 #stampArt:after{content:'';position:absolute;inset:.18em;border:1px dashed currentColor;border-radius:50%}
 #stampArt svg{width:76%;height:76%;stroke-width:1.7}
-#bodyScroll{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edgeInk) transparent;padding:1.04em .04em .75em;line-break:strict;overflow-wrap:break-word;outline-offset:3px}
+#bodyScroll{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edgeInk) transparent;padding:1.04em .04em 1.28em;line-break:strict;overflow-wrap:break-word;outline-offset:3px}
 #bodyScroll:focus-visible,#kept:focus-visible{outline:1px dotted currentColor}
 #bodyScroll p,#reply{touch-action:pan-y}
-#salutation{font:500 .896em/1.7 var(--sans);letter-spacing:.025em;color:var(--edgeInk);transition:color .32s;margin-bottom:.57em}
-#salutation.announcing{color:var(--seal)}
 #reply{font:normal 1.18em/1.77 var(--serif);letter-spacing:.036em;color:#24362f}
 #reply p+p{margin-top:.28em}
-#reply p{transition:color .34s}
-#reply p.readingNow{color:#8a3926}
-@media(prefers-reduced-motion:reduce){#reply p,#salutation{transition:none}}
 #signature{font:400 1.24em/1.65 var(--brush);color:var(--edgeInk);letter-spacing:.1em;text-align:right;margin:.33em .32em .06em 0}
 #signature:before{content:'';width:1.56em;display:inline-block;border-top:1px solid currentColor;vertical-align:middle;margin-right:.77em}
-#readingBar{border-top:1px solid #8c7e5647;gap:.86em;min-height:4.24em;padding:.46em 0;flex:none;font-size:.9em;color:var(--edgeInk)}
-#readingBar button{border-radius:50%;width:2.65em;height:2.65em;flex:none}
-#readingBar button:focus-visible,#readingBar input:focus-visible{outline-color:var(--edgeInk)}
-#readingBar svg{width:62%;height:62%}
-#readingBar #listen{width:2.92em;height:2.92em;background:var(--edgeInk);color:#fffae9}
-#mailMute{margin-right:-.52em}
-#readState{font-size:.97em}
-#mailTime{font:1.07em/1 Georgia;font-variant-numeric:tabular-nums}
-#mailTimeline{flex:1;min-width:27px;width:8em;touch-action:none;margin:0;cursor:pointer;height:2.5em;background:linear-gradient(to right,var(--edgeInk) var(--pct,0%),#b4ac9c8a var(--pct,0%)) center/100% 3px no-repeat;accent-color:var(--edgeInk)}
-#mailTimeline::-webkit-slider-thumb{background:var(--edgeInk);box-shadow:none;width:.82em;height:.82em;border:0;border-radius:50%}
-#mailTimeline:disabled{opacity:.35;cursor:default}
 #expect{justify-content:space-between;gap:.4em;color:#fff3d4;font:normal .96em/1.55 var(--serif);text-shadow:0 1px 6px #000a}
 #allLetters{font:.94em var(--sans);letter-spacing:.02em;gap:.5em;color:var(--gold);min-height:2.15em;text-shadow:0 1px 8px #0008}
 #allCount{font:italic 1.09em Georgia}
@@ -636,14 +642,10 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 @media(max-width:720px){
  #kept{grid-template-columns:1fr}
  #kept .keptNote{padding:.78em .83em}
- #readingBar{gap:.66em}
  .address>div{font-size:.85em;letter-spacing:.02em}
- #readState{max-width:6.9em;font-size:.94em}
  #emptyBox p{font-size:1.2em}
 }
 @media(max-width:380px),(max-height:570px){
- #readingBar{gap:.51em;font-size:.86em}
- #readState{font-size:.94em;letter-spacing:0}
  #dayMark{display:none}
  #bodyScroll{padding:.72em .2em .55em 0}
  #keepsake{gap:1.25vh;max-height:94vh}
@@ -653,7 +655,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
  .postalArt{width:4.27em}
  .postalArt>svg{width:4.5em}
  #subject{font-size:1.4em}
- #salutation{font-size:.87em}
  #reply{font-size:1.06em;line-height:1.68}
  .paperHead{padding-bottom:.65em}
  #sheet{padding:1em 1.2em 0}
@@ -668,7 +669,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
  .deliveryLine{font-size:.91em}
  #expect{font-size:.93em}
  #sheet{padding:.9em 1.45em 0}
- #readingBar{padding:.14em 0;min-height:3.64em}
  #postalChoices button{font-size:13px}
  #bodyScroll{padding:.45em .44em .3em 0}
  #reply p+p{margin-top:.18em}
@@ -684,7 +684,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
  #stampArt{width:2.79em;height:2.79em}
  .postalArt>svg{height:2.6em}
  #signature{margin:.18em .1em 0 0;font-size:1.12em}
- #salutation{margin-bottom:.21em}
  #expect{min-height:1.55em}
  #allLetters{min-height:1.55em}
 }
@@ -702,10 +701,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 }
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
 #toolbar #openBox{aspect-ratio:auto;align-self:stretch;width:max-content;white-space:nowrap;flex:none}
-#salutation{text-wrap:balance}
-#mailTime{white-space:nowrap}
-#readState{line-height:1.45}
-#readingBar{font-variant-numeric:tabular-nums}
 @media(max-height:440px) and (max-width:870px){
  body[data-page=home] #toolbar{right:max(2.65vw,env(safe-area-inset-right));top:3.2vh;gap:6px}
 }
@@ -763,6 +758,15 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 <div id="notice" role="status"></div>
 <section id="photo" class="page">
  <button class="disc" id="returnPhoto" aria-label="退出拍照" title="退出拍照   Esc" data-ico="x"></button>
+  <button class="disc" id="palToggle" aria-pressed="false" title="切换车辆与理想同学   C">
+   <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M5.5 8.2C5.8 3.4 9.3 1 14 1s8.3 2.5 8.5 7.2M2.6 7.9c4.1 1.7 18.6 1.7 22.8 0M5.1 9Q1.4 22 14 22T22.9 9"/><path d="M4 15.5c-4-2.2-4.3 5.3 1.7 3.8m18.3-3.8c4-2.2 4.3 5.3-1.7 3.8M11 12.8v2.6m6-2.6v2.6"/></svg>
+   <span id="palToggleText">理想同学</span>
+  </button>
+  <div id="palNav" hidden>
+   <button id="prevPal" aria-label="上一位理想同学" data-ico="right"></button>
+   <span aria-live="polite"><b id="palName"></b> <small id="palIndex"></small></span>
+   <button id="nextPal" aria-label="下一位理想同学" data-ico="right"></button>
+  </div>
  <span id="photoLabel">拖动环视　·　滚动或双指缩放</span>
  <div id="photoBar">
   <label>景深<input type="range" min="0" max="170" value="100" id="aperture"></label>
@@ -823,16 +827,8 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
     </div>
    </div>
    <div id="bodyScroll" tabindex="0">
-    <p id="salutation"></p>
     <div id="reply"></div>
     <p id="signature"></p>
-   </div>
-   <div id="readingBar">
-    <button id="listen" aria-label="播放"></button>
-    <span id="readState" role="status"></span>
-    <input id="mailTimeline" aria-label="朗读进度" type="range" min="0" max="1000" step="1" value="0" disabled>
-    <span id="mailTime"></span>
-    <button id="mailMute" aria-label="静音"></button>
    </div>
   </article>
   <div id="expect"><p id="nextLetter"></p><button id="allLetters">我的信匣<span id="allCount"></span><i data-ico="right"></i></button></div>
@@ -988,10 +984,10 @@ async function assetBytes(source){
 }
 const GAME_NAME='你的理想来信，请查收';
 const ROUTES=[
- {key:'forest',name:'晨露林道',title:GAME_NAME,eyebrow:'A letter for you',to:'溪畔小屋',lead:'送到溪畔小屋，收一封写给你的信。',received:'谢谢你来。屋里刚好煮了茶。',areas:['晨露林道','蕨叶坡','听溪桥','野花谷','杉树林','溪畔小屋'],lights:['雨后晨光','林间夕照'],textures:'bark barkn bark2 bark2n boards boardsn debris debrisn fern fernn leaf litter littern loam loamn moss rock rockn root rootn shrub shrubn stump stumpn velvet velvetn sky canopy'},
- {key:'hk',name:'香港雨夜',title:GAME_NAME,eyebrow:'Hong Kong after rain',to:'海旁邮局',lead:'霓虹灯下，海旁邮局有你的来信。',received:'窗边留着灯，也留了一份热菠萝包。',areas:['春秧街','北角道','英皇道','电车站','糖水道','海旁邮局'],lights:['霓虹细雨','深夜骤雨'],textures:'street streetn wall walln canopy arcade'},
- {key:'coast',name:'落日沙滩',title:GAME_NAME,eyebrow:'Letters by the sea',to:'白沙灯塔',lead:'沿着潮水开到灯塔，听一封回信。',received:'潮水涨起来了，正好赶上灯塔亮起。',areas:['珊瑚湾','棕榈滩','风帆角','贝壳湾','潮汐栈桥','白沙灯塔'],lights:['金色海岸','落日余晖'],textures:'sand sandn shore shoren rock rockn boards boardsn bark barkn velvet velvetn sunset'},
- {key:'snow',name:'雪岭松林',title:GAME_NAME,eyebrow:'First snow in the pines',to:'雪岭驿站',lead:'穿过雪松，山顶驿站有一封信给你。',received:'进来暖暖手吧，壁炉的火还没熄。',areas:['雪岭松林','桦木坡','白鹿谷','冰湖弯','风雪山口','雪岭驿站'],lights:['雪后初晴','蓝调暮雪'],textures:'powder powdern rock rockn boards boardsn bark2 bark2n velvet velvetn alpine'}
+ {key:'forest',name:'晨露林道',title:GAME_NAME,eyebrow:'A letter for you',to:'溪畔小屋',lead:'和理想同学一起，把信送到溪畔小屋。',received:'谢谢你来。屋里刚好煮了茶。',areas:['晨露林道','蕨叶坡','听溪桥','野花谷','杉树林','溪畔小屋'],lights:['雨后晨光','林间夕照'],textures:'bark barkn bark2 bark2n boards boardsn debris debrisn fern fernn leaf litter littern loam loamn moss rock rockn root rootn shrub shrubn stump stumpn velvet velvetn sky canopy'},
+ {key:'hk',name:'香港雨夜',title:GAME_NAME,eyebrow:'Hong Kong after rain',to:'海旁邮局',lead:'跟着小黄鸭雨帽，去海旁邮局收信。',received:'窗边留着灯，也留了一份热菠萝包。',areas:['春秧街','北角道','英皇道','电车站','糖水道','海旁邮局'],lights:['霓虹细雨','深夜骤雨'],textures:'street streetn wall walln canopy arcade'},
+ {key:'coast',name:'落日沙滩',title:GAME_NAME,eyebrow:'Letters by the sea',to:'白沙灯塔',lead:'戴草帽的理想同学，陪你去白沙灯塔。',received:'潮水涨起来了，正好赶上灯塔亮起。',areas:['珊瑚湾','棕榈滩','风帆角','贝壳湾','潮汐栈桥','白沙灯塔'],lights:['金色海岸','落日余晖'],textures:'sand sandn shore shoren rock rockn boards boardsn bark barkn velvet velvetn sunset'},
+ {key:'snow',name:'雪岭松林',title:GAME_NAME,eyebrow:'First snow in the pines',to:'雪岭驿站',lead:'和理想同学穿过雪松，去山顶收信。',received:'进来暖暖手吧，壁炉的火还没熄。',areas:['雪岭松林','桦木坡','白鹿谷','冰湖弯','风雪山口','雪岭驿站'],lights:['雪后初晴','蓝调暮雪'],textures:'powder powdern rock rockn boards boardsn bark2 bark2n velvet velvetn alpine'}
 ];
 const FLEET=[
  {key:'mega',name:'MEGA',edition:'Home',mesh:'home',plate:'plate',rad:.375,base:3.3,count:2513879},
@@ -2834,7 +2830,7 @@ uniform sampler2D sceneColor,veil;
 uniform vec3 sun,skyCol,sunGlow;
 uniform int climate;
 uniform float lightingMode;
-uniform float focusZ,aperture,tilt,exposure;
+uniform float focusZ,aperture,tilt,exposure,closeFocus;
 void main(){
  float z=distanceAt(vUV);
  vec3 D=ray(vUV),V=normalize(D);
@@ -2889,7 +2885,7 @@ void main(){
  color+=sunGlow*pow(sunView,18.)*.054+sunGlow*.61*pow(sunView,256.);
  float delta=(z-focusZ)/max(z,1.3);
  float band=vUV.y-.396;
- float circle=(delta*.482+band*tilt*.791);
+ float circle=delta*mix(.482,1.423,closeFocus)+band*tilt*.791;
  float blur=sign(circle)*smoothstep(.209,1.28,abs(circle))*aperture;
  frag=vec4(max(vec3(.0),color*exposure),.5+.49*clamp(blur,-1.,1.));
 }`;
@@ -7417,7 +7413,8 @@ class Forest{
  newLight(){
   const g=this.g,level=this.quality,N=[1024,1536,2048][level],M=[1024,1536,2048][level];
   this.target('near',N,N,2);this.target('far',M,M,2);
-  this.target('work',N,N,2);this.target('carDepth',[384,512,768][level],[384,512,768][level],2);this.baking=null;
+  const dynamic=[768,1024,1536][level];
+  this.target('work',N,N,2);this.target('carDepth',dynamic,dynamic,2);this.baking=null;
   this.texels=[1.33/N,1.02/M];
   this.prepareCube();
   this.farCentre=[1e6,0,0];this.probeCentre=[1e6,0,0];this.prevSun=0;this.frame=0;
@@ -7647,7 +7644,8 @@ class Forest{
   if(pass!==2){
    const before=this.tris;
    this.drawCar(cam,pass,cam.m);
-   if(!pass)this.carTriangles=this.tris-before
+   if(!pass)this.carTriangles=this.tris-before;
+   this.pals.draw(cam,pass)
   }
   if(pass===0){this.effects.draw(cam,this.vehicle,this.shared);this.weather?.draw(cam,this.vehicle,this.shared)}
  }
@@ -7722,7 +7720,7 @@ class Forest{
   let u={...this.depths(cam),observer:cam.p,depthZ:7,quality:this.quality};
   this.output(B.haze);this.bind(9,B.frame.c);P.haze.use().each(c).each(u).set('litSurface',9);this.screen();
   this.output(B.photo);this.bind(8,B.haze.c);
-  let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1};
+  let d={focusZ:cam.focusZ,aperture:cam.aperture,tilt:cam.tilt,exposure:cam.exposure||1,closeFocus:cam.companion?1:0};
   P.pre.use().each(c).each(u).each(d).each({veil:8,sceneColor:9});this.screen();
   this.output(null);this.bind(5,B.photo.c);g.generateMipmap(g.TEXTURE_2D);
   if(this.photoSampling){this.addSample(c,u,d);return}
@@ -7756,7 +7754,7 @@ class Forest{
     lightCol:this.sunColor,skyCol:this.skyColor,sunGlow:this.sunGlow,sun:this.sun,env:0,shadow1:1,shadow2:2,randTex:3,mirror:4,reflection:14,mirrorOn:this.quality>0||MAP===NIGHT?1:0,localProbe:1,planeY,texels:this.texels};
   if(MAP===NIGHT){
    this.extras.update(time);this.shared.tramLights=this.extras.headlights;
-   this.shared.tailLine=REAR_LED[this.id];this.shared.frontLine=FRONT_LED[this.id];cam=guardStreet(cam,this)
+   this.shared.tailLine=REAR_LED[this.id];this.shared.frontLine=FRONT_LED[this.id];if(!cam.companion)cam=guardStreet(cam,this)
   }
   if(MAP===WINTER){
    let spots=this.warm||(this.warm=mat(24));spots.fill(0);
@@ -7769,6 +7767,7 @@ class Forest{
    this.shared.warmLights=spots
   }
   g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE);
+  this.pals.step(cam,vehicle,time,config);
   this.drawShadows(cam,time,force);
   // Mouse or touch motion changes the eye, not the car's environment.
   this.reflectionMotion(cam,time);
@@ -7978,6 +7977,773 @@ Forest.prototype.routeSoil=function(cam,pass,VP){
  if(hk&&this.T.lamps)this.bind(11,this.T.lamps);
  P.use().each(this.shared).each({VP,observer:cam.p,pass,albedo:5,nMap:6,subsoil:7,subsoilN:8,trackField:10,rutDepth:cold?.062:.036,lampMap:11});
 };
+
+// 理想同学 • soft sculpture in local units, facing +Z. The same patterns are
+// used at every graphics setting and all car sizes. All stitch work is generated
+// once, not rebuilt when switching routes or advancing the animation.
+const PAL_HATS=['蘑菇伞','青叶小探险家','柠檬雨帽','蓝制服小邮差','蝴蝶结草帽','海盐水手','雪绒毛线帽','冰川飞行员','垂耳兔','星月魔法帽'];
+const PAL_ORDER=[
+ [0,1,8,3,2,5,4,7,9,6], [2,3,9,0,8,7,1,6,5,4],
+ [4,5,1,2,3,0,9,8,6,7], [6,7,8,9,0,3,2,4,5,1]
+];
+const PAL_COAT=[.994,.985,.982],PAL_EGG=[.989,.929,.936],PAL_PAW=[.277,.27,.273];
+const PAL_PAWS=[[-.996,-.551,.074],[.996,-.551,.074]];
+
+class PalTailor{
+ constructor(){this.m=new MeshData()}
+ // Generic parametric patch. Circular seams share their normals.
+ surface(n,h,point,color,tag=6,closed=true){
+  const m=this.m,a=[];
+  for(let j=0;j<=h;j++)for(let i=0;i<=n;i++)a.push(point(i/n,j/h,i,j));
+  m.grid(n,h,(u,v,i,j)=>{
+   const k=j*(n+1)+i;
+   let du=sub(a[k+(i<n?1:closed?1-n:0)],a[k+(i>0?-1:closed?n-1:0)]);
+   let dv=sub(a[k+(j<h?n+1:0)],a[k-(j>0?n+1:0)]);
+   if(dot(du,du)<1e-14){
+    const l=k+(j===h?-1:1)*(n+1);
+    du=sub(a[l+(i===n?0:1)],a[l-(i?1:0)])
+   }
+   const N=unit(cross(du,dv));
+   m.v(a[k],N,u,v,typeof color==='function'?color(u,v,i,j):color,tag)
+  })
+ }
+ ball(p,s,c,k=6,n=28,h=16,orient=null){
+  const m=this.m;
+  m.grid(n,h,(u,v)=>{
+   const a=u*TAU,b=(v-.5)*PI,l=[sin(a)*cos(b),sin(b),cos(a)*cos(b)];
+   let q=l.map((x,j)=>s[j]*x),N=unit(l.map((x,j)=>x/s[j]));
+   if(orient){q=vec(orient,q,0);N=vec(orient,N,0)}
+   m.v(add(p,q),N,u,v,c,k)
+  })
+ }
+ // Cross sections are ordered from underside, around the outside and in.
+ // [height, side radius, optional depth radius, x, z]
+ spin(profile,c,k=6,warp=null,n=56){
+  this.surface(n,profile.length-1,(u,v,i,j)=>{
+   let [y,r,w=r,x=0,z=0]=profile[j],a=u*TAU;
+   const p=[x+r*sin(a),y,z+w*cos(a)];
+   return warp?warp(p,a,v,j):p
+  },c,k)
+ }
+ thread(points,r,c,k=6,n=9){
+  let T=unit(sub(points[1],points[0])),U=unit(cross(T,abs(T[1])>.88?right:up)),m=this.m;
+  const frames=points.map((p,j)=>{
+   T=unit(sub(points[min(points.length-1,j+1)],points[max(0,j-1)]));
+   U=unit(sub(U,mul(T,dot(T,U))));
+   return [U,cross(U,T)]
+  });
+  m.grid(n,points.length-1,(u,v,i,j)=>{
+   const [A,B]=frames[j],N=add(mul(A,sin(u*TAU)),mul(B,cos(u*TAU)));
+   m.v(mad(points[j],N,typeof r==='function'?r(v):r),N,u,v,c,k)
+  })
+ }
+ curve(f,r,c,k=6,n=28,rings=8){this.thread(Array.from({length:n+1},(_,j)=>f(j/n)),r,c,k,rings)}
+ cord(y,rx,rz,r,c,k=6,f=null,n=52){
+  this.curve(t=>{const a=TAU*t,p=[rx*sin(a),y,rz*cos(a)];return f?f(p,a):p},r,c,k,n)
+ }
+ // A stamped and bevelled badge. The outline runs anticlockwise looking at +Z.
+ pin(p,outline,c,k=8,thick=.044,yaw=0,roll=0){
+  const m=this.m,M=transform(p,yaw,0,roll),point=(a,b,z)=>vec(M,[a,b,z]);
+  const ring=[[.92,-.6],[1,-.21],[1,.43],[.89,.97],[.01,1.07]];
+  this.surface(outline.length,4,(u,v,i,j)=>{
+   let [x,y]=outline[i%outline.length],[r,z]=ring[j];
+   return point(x*r,y*r,z*thick)
+  },c,k);
+  let disc=m.v(point(0,0,thick*.91),vec(M,[0,0,1],0),.5,.5,c,k);
+  for(let [x,y] of outline)m.v(point(x*.89,y*.89,thick*.95),vec(M,[0,0,1],0),.5+x,.5+y,c,k);
+  for(let i=0;i<outline.length;i++)m.i.push(disc,disc+1+i,disc+1+(i+1)%outline.length)
+ }
+ star(p,r,c,roll=0,yaw=0){
+  this.pin(p,Array.from({length:10},(_,j)=>{let a=PI*.5+j*PI*.2,l=j%2?r*.49:r;return [cos(a)*l,sin(a)*l]}),c,8,r*.17,yaw,roll)
+ }
+ body(){
+  this.ball(zero,PAL_EGG,PAL_COAT,0,60,38);
+  for(let p of PAL_PAWS)this.ball(p,PAL_PAW,PAL_COAT,1,27,17);
+  // Eyes have a curved face, an amber lower edge, and raised porcelain lights.
+  for(let side of [-1,1]){
+   const oval=(glint)=>{
+    this.m.grid(40,glint?5:9,(u,v)=>{
+     let a=u*TAU,b=(1-v)*(glint?1.53:1.61),t=sin(b);
+     let x=side*.345+(glint?.028:0)+t*cos(a)*(glint?.046:.139);
+     let y=.041+(glint?.114:0)+t*sin(a)*(glint?.060:.257);
+     const edge=sqrt(sqnum((x-side*.345)/.139)+sqnum((y-.041)/.257));
+     let z=PAL_EGG[2]*sqrt(max(.001,1-sqnum(x/PAL_EGG[0])-sqnum(y/PAL_EGG[1])));
+     z+=glint?.095+.019*cos(b)-.045*edge*edge:.016+.071*cos(b);
+     let N=unit([x+.53*cos(a)*t,y+.32*sin(a)*t,.68+.32*cos(b)]);
+     this.m.v([x,y,z],N,x-side*.345,(y-.041)/.257,white,glint?3:2)
+    })
+   };
+   oval(false);oval(true)
+  }
+  return this.m.pack()
+ }
+ // Rooted triangular locks, brushed down around the cheeks. Fine fibres use
+ // the same bone indices as the cloth underneath. No alpha atlas or hair cards.
+ pile(count,seed,fine){
+  const R=rnd(seed),a=mat(count*36),idx=count*3<65536?new Uint16Array(count*3):new Uint32Array(count*3);
+  let w=0,i=0;
+  for(let j=0;j<count;j++){
+   const part=R(),arm=part>.843,p=arm?PAL_PAWS[+(part>.922)]:zero,s=arm?PAL_PAW:PAL_EGG;
+   const y=R(-1,1),u=R(0,TAU),q=sqrt(1-y*y),x=sin(u)*q,z=cos(u)*q;
+   if(!arm&&(y>.678||(z>.69&&sqnum((abs(x)-.35)/.146)+sqnum((y-.045)/.283)<1.227)))continue;
+   const N=[x,y,z],T=[cos(u),0,-sin(u)],A=cross(N,T);
+   const m=(arm?.77:1)*(fine?.91:1),len=R(.018,.058)*m,thick=m*(fine?R(.0027,.0078):R(.009,.020));
+   const tilt=R(-1.66,1.66)+.42*sin(u*11.+5*y),a0=R(0,PI),d=R(.83,1.04);
+   const origin=[p[0]+x*(s[0]-.009),p[1]+y*(s[1]-.009),p[2]+z*(s[2]-.009)];
+   const fwd=add(mul(T,sin(tilt)),mul(A,-cos(tilt))),side=add(mul(T,sin(a0)),mul(A,cos(a0)));
+   const normal=unit(mad(N,fwd,R(-.28,.31)));
+   for(let k=-1;k<=1;k++){
+    const t=+!k;
+    for(let z=0;z<3;z++)a[w++]=origin[z]+side[z]*k*thick+t*len*(N[z]+.92*fwd[z]);
+    for(let z=0;z<3;z++)a[w++]=normal[z]+side[z]*k*.135;
+    a[w++]=u/TAU;a[w++]=t;
+    for(let z=0;z<3;z++)a[w++]=PAL_COAT[z]*(d+t*.083);
+    a[w++]=arm?5:4;idx[i]=i;i++
+   }
+  }
+  return {a:a.subarray(0,w),i:idx.subarray(0,i),n:i}
+ }
+ // The patterns deliberately have different profiles from the driver's view.
+ hat(id){
+  const m=this.m,egg=[1,.948,.778],cream=[1,.99,.95],gold=[1,.724,.205],
+   red=[.91,.136,.152],wine=[.492,.057,.063],navy=[.047,.132,.258],blue=[.104,.35,.72],ink=[.097,.063,.077];
+  const button=(p,r,c,k=8)=>this.ball(p,[r,r,r],c,k,18,12);
+  if(id===0){
+   // Fly agaric. Convex red skin with a rolled rim, fluted gills and appliqué dots.
+   let rim=(p,a)=>[p[0],p[1]+.037*cos(4*a+.35)+.017*cos(a),p[2]];
+   this.spin([[.60,.66],[.478,.92],[.442,1.052],[.456,1.124],[.505,1.146],[.557,1.147]],egg,6,rim,72);
+   for(let j=0;j<40;j++){
+    let a=j*TAU/40;
+    this.curve(t=>rim([(1.095-.29*t)*sin(a),.445+.072*t*t,(1.095-.29*t)*cos(a)],a),t=>.014*sin(PI*t),[.868,.689,.461],6,6,5)
+   }
+   let crown=(a,b)=>[1.15*cos(b)*sin(a),.525+.868*sin(b)+.036*cos(4*a+.35)*cos(b)**2+.017*cos(a)*cos(b),1.15*cos(b)*cos(a)];
+   this.surface(72,24,(u,v)=>crown(TAU*u,v*PI*.5),[.909,.108,.105],7);
+   this.cord(.541,1.139,1.139,.024,red,7,rim,72);
+   for(const [count,b,phase,r] of [[9,.283,.06,.119],[7,.718,.41,.138],[4,1.128,.22,.128],[1,1.553,0,.117]]){
+    for(let j=0;j<count;j++){
+     const a=phase+j*TAU/count,t=b+.047*sin(j*2.49),v=r*(.89+.19*sin(1.48*j));
+     const p=crown(a,t),pitch=-atan2(1.15*sin(t),.868*cos(t));
+     this.ball(p,[v,v,.025],egg,6,20,8,transform(zero,a,pitch))
+    }
+   }
+  }else if(id===1){
+   // Felt ranger hat with a leather hatband, brass rivets and two folded leaves.
+   const verdant=[.174,.484,.26],dark=[.091,.302,.171],oak=[.53,.258,.091];
+   const brim=([x,y,z],a)=>[x,y+.099*sin(a-.56)+.119*sin(a)**2,z];
+   this.spin([[.49,.61],[.429,1.04],[.457,1.196],[.495,1.233],[.526,1.195],[.537,1.127],[.544,.68]],verdant,6,brim);
+   this.cord(.496,1.228,1.228,.026,dark,6,brim);
+   this.spin([[.438,.891],[.616,.86],[.772,.819],[.949,.763],[1.078,.65],[1.188,.518],[1.25,.31],[1.276,.02]],verdant,6,([x,y,z],a,v)=>[x-.17*v*v,y-.052*cos(4*a)*sin(PI*v),z]);
+   this.spin([[.535,.897],[.553,.907],[.71,.867],[.727,.843]],oak,7);
+   for(let y of [.56,.696])this.cord(y,.911-.22*(y-.53),.911-.22*(y-.53),.012,[.815,.491,.201]);
+   for(let i=0;i<12;i++)button([.894*sin(i*PI/6),.627,.894*cos(i*PI/6)],.033,gold);
+   for(let j=0;j<2;j++){
+    let leaf=(q,t)=>[.512+t*(j?.758:.321)+q*(j?.075:.194),.605+t*(j?.485:.982)-q*(j?.14:.062),.751-.361*t+.167*sin(PI*t)-.084*abs(q)];
+    let c=j?[.543,.743,.203]:[.843,.809,.214];
+    this.surface(10,22,(u,t)=>leaf((u*2-1)*sin(PI*t)**.64,t),c,6,false);
+    this.curve(t=>leaf(0,t),t=>.018-.011*t,egg,6,21);
+    for(let i=1;i<6;i++)for(let dir of [-1,1])this.curve(t=>leaf(dir*.79*t*sin(PI*(i*.133+t*.14)),i*.133+t*.14),.005,egg,6,5,4)
+   }
+   button([.52,.632,.749],.088,gold)
+  }else if(id===2){
+   // Rain slicker with a little mandarin duck, welded seams and water drops.
+   const lemon=[1,.743,.043],saffron=[.996,.488,.029],bill=[1,.312,.049];
+   let curve=([x,y,z],a,v)=>[x,y+.036*cos(3*a)+.115*z,z];
+   this.spin([[.493,.82],[.343,1.11],[.344,1.198],[.402,1.186],[.59,1.013],[.681,.895]],lemon,7,curve);
+   this.cord(.362,1.185,1.185,.035,saffron,7,curve);
+   this.spin([[.48,.935],[.648,.914],[.816,.895],[.967,.841],[1.111,.737],[1.239,.588],[1.315,.427],[1.37,.23],[1.396,.02]],lemon,7);
+   this.cord(.73,.907,.908,.034,saffron,7);
+   for(let side of [-1,1]){
+    this.ball([.345*side,1.034,.724],[.078,.093,.055],ink,11,24,14);
+    button([.345*side+.014,1.062,.774],.021,cream,13);
+    this.ball([side*.52,.863,.720],[.103,.045,.033],[.977,.348,.157],7,20,12)
+   }
+   this.ball([0,.852,.888],[.239,.093,.234],bill,7);
+   this.ball([0,.813,.88],[.214,.065,.19],saffron,7);
+   for(let i=0;i<3;i++)this.ball([-.058+i*.083,1.416,-.017],[.071,.121+(i===1?.05:0),.072],lemon,7,19,12,transform(zero,0,-.316,(1-i)*.361));
+   for(let i=0;i<11;i++){
+    let a=i*2.399+.748,l=.022+.014*sin(5*i);
+    this.ball([1.115*sin(a),.42+.036*cos(3*a)+.127*cos(a),1.115*cos(a)],[l,l*.81,l],egg,11,12,7)
+   }
+  }else if(id===3){
+   // Postman's wool cap. A curved patent visor, twisted braid and winged mail.
+   const cobalt=[.071,.245,.507],patent=[.041,.079,.142];
+   this.spin([[.415,.93],[.51,.941],[.811,.892],[.866,.743]],navy,6);
+   this.spin([[.704,.885],[.844,1.021],[.96,1.107],[1.041,1.092],[1.106,.99],[1.138,.816],[1.158,.49],[1.163,0]],cobalt,6,([x,y,z],a,v)=>[x,y+.142*z,z+.046*v]);
+   this.cord(.97,1.108,1.108,.022,navy,6,([x,y,z])=>[x,y+.142*z,z]);
+   const visor=(u,t)=>{
+    let a=(u-.5)*2.9,L=cos(a*1.08),r=.906+(.032+.407*L)*t;
+    return [r*sin(a),.468+.072*cos(a)-.131*t*L-.033*sin(a)**2,r*cos(a)]
+   };
+   this.surface(46,9,visor,patent,11,false);
+   this.curve(t=>visor(t,1),.024,patent,11,42);
+   this.curve(t=>visor(t,.906),.012,gold,8,42);
+   this.curve(t=>[.968*sin((t-.5)*2.75),.621-.047*sin(t*PI),.968*cos((t-.5)*2.75)],.034,gold,8,40);
+   for(let s of [-1,1]){
+    button([s*.961,.637,.17],.077,gold);
+    for(let j=0;j<3;j++)this.ball([s*(.329-j*.036),.947-j*.068,1.001],[.128,.031,.045],gold,8,16,8,transform(zero,s*.32,0,s*.23))
+   }
+   this.pin([0,.89,1.03],[[-.24,-.142],[.24,-.142],[.24,.142],[-.24,.142]],gold,8);
+   this.pin([0,.89,1.071],[[-.2,-.107],[.2,-.107],[.2,.107],[-.2,.107]],cream,6,.015);
+   this.thread([[-.198,.986,1.09],[0,.856,1.09],[.198,.986,1.09]],.019,red,6)
+  }else if(id===4){
+   // Broad woven straw brim, concentric braid, turned satin bow and streamers.
+   const honey=[1,.769,.334],straw=[.944,.669,.309],coral=[.915,.146,.203];
+   const wave=([x,y,z],a)=>[x,y+(.082*sin(3*a+.4)+.037*sin(4*a-.5))*max(0,hypot(x,z)-.79)*1.59,z];
+   const brim=t=>[.588-.121*t-.041*sin(PI*t),.719+t*.68];
+   let strip=Array.from({length:15},(_,j)=>brim(1-j/14));
+   this.spin([[.438,.722],[.405,1.39],[.437,1.418],...strip],honey,10,wave,76);
+   for(let i=0;i<12;i++){
+    let [y,r]=brim(1-i/16);
+    this.cord(y,r,r,i?.011:.026,i%2?honey:straw,10,wave,68)
+   }
+   this.spin([[.484,.957],[.778,.902],[1.026,.841],[1.1,.821],[1.148,.731],[1.167,.608],[1.18,.023]],honey,10);
+   this.spin([[.515,.977],[.538,.975],[.781,.917],[.81,.903]],coral,6);
+   for(let y of [.542,.785])this.cord(y,y<.6?.972:.917,y<.6?.972:.917,.017,wine);
+   const bow=transform([.585,.822,.764],.618,0,-.239);
+   for(let s of [-1,1]){
+    this.surface(24,16,(u,v)=>{
+     const a=TAU*u,f=.063+.132*sqrt(v);
+     return vec(bow,[s*(.029+v*.447+.028*sin(a)),.166*v+f*cos(a),.093*sin(a)*(.317+.682*v)+.042*v])
+    },(u,v)=>v<.11?wine:coral,6);
+    this.surface(8,14,(u,v)=>vec(bow,[s*(.252*v+.18*(u-.5)),.027-v*(.212+.037*s)-.059*abs(u-.5)*v**6,.101*sin(v*PI)+.047*v]),red,6,false)
+   }
+   this.ball(vec(bow,[0,.04,.086]),[.119,.148,.086],red,6,24,15,bow);
+   button(vec(bow,[0,.045,.162]),.053,egg,7)
+  }else if(id===5){
+   // Sailor's cap with rolled white cuff, silk tails, anchor and a red pompon.
+   const sea=[.036,.246,.561],chalk=[1,.992,.948];
+   for(let s of [-1,1]){
+    this.surface(6,25,(u,t)=>[s*(.39+.31*t+.24*sin(5*t)+.26*(u-.5)),.529-.651*t+.135*abs(u-.5)*t**5,-.811-.525*t-.131*sin(9*t)],sea,6,false)
+   }
+   this.spin([[.45,.897],[.559,.97],[.867,1.088],[.967,1.063],[1.073,.955],[1.17,.73],[1.263,.366],[1.294,.02]],chalk,6);
+   this.spin([[.407,.897],[.432,.974],[.509,1.009],[.784,1.084],[.91,1.128],[.939,1.104],[.912,1.02]],chalk,6);
+   this.cord(.464,.99,.99,.034,sea,6);
+   this.cord(.823,1.104,1.104,.025,sea,6);
+   this.cord(.914,1.123,1.123,.027,sea,6);
+   for(let j=0;j<8;j++)this.curve(t=>{
+    let u=j*PI/4,b=t*1.49;
+    return [1.057*sin(u)*cos(b),.962+.331*sin(b),1.057*cos(u)*cos(b)]
+   },.009,[.849,.834,.786],6,18,6);
+   button([0,1.339,0],.191,red,13);
+   this.ball([0,.714,1.062],[.267,.249,.053],sea,6);
+   this.curve(t=>[.055*sin(TAU*t),.828+.055*cos(TAU*t),1.127],.017,gold,8,21);
+   this.thread([[0,.779,1.136],[0,.56,1.136]],.021,gold,8);
+   this.thread([[-.088,.733,1.136],[.088,.733,1.136]],.017,gold,8);
+   this.curve(t=>[.159*(t*2-1),.561+.122*(t*2-1)**2,1.136],.022,gold,8,20);
+   for(let s of [-1,1])button([s*.156,.681,1.136],.033,gold)
+  }else if(id===6){
+   // Ribbed double-knit beanie with a Fair Isle band, raised yarn and fuzzy tuft.
+   const cranberry=[.846,.063,.156],rose=[.97,.198,.232],ice=[1,.969,.887];
+   this.spin([[.489,.958],[.695,.938],[.91,.891],[1.098,.803],[1.245,.647],[1.356,.445],[1.436,.226],[1.469,.02]],cranberry,9,([x,y,z],a,v)=>[x+.109*v*v,y,z]);
+   this.spin([[.392,.882],[.39,.961],[.439,1.009],[.517,1.014],[.723,.984],[.79,.961],[.803,.902]],rose,9);
+   this.cord(.438,1.004,1.004,.021,wine,9);
+   this.cord(.755,.98,.98,.023,ice,9);
+   this.cord(.83,.917,.917,.029,ice,9);
+   this.cord(1.083,.826,.826,.029,ice,9);
+   // Tiny cables and diamonds. Preserve a large clean motif from far away.
+   for(let j=0;j<20;j++){
+    let a=j*TAU/20;
+    const point=(u,y)=>{let r=.888-(y-.951)*.478;return [r*sin(a+u)+.016,y,r*cos(a+u)]};
+    this.thread([[0,.86],[.101,.947],[0,1.049],[-.101,.947],[0,.86]].map(([u,y])=>point(u,y)),.025,ice,9,6);
+    if(j%2===0)button(point(.149,.956),.039,egg,9)
+   }
+   for(let j=0;j<42;j++){
+    let a=TAU*j/42;
+    this.curve(t=>{let b=a+.024*sin(t*TAU),r=1.022-.028*t;return [r*sin(b),.459+.276*t,r*cos(b)]},.017,cranberry,9,7,5)
+   }
+   const wool=[.106,1.548,0],R=rnd(521);
+   button(wool,.244,ice,13);
+   for(let i=0;i<62;i++){
+    let a=i*2.39996,y=i/31-1,w=sqrt(1-y*y),p=mad(wool,[w*sin(a),y,w*cos(a)],.219);
+    this.ball(p,[.047,R(.044,.078),.061],i%3?ice:egg,13,9,6)
+   }
+  }else if(id===7){
+   // Glacier pilot. Lined flaps, tinted curved lenses and solid brass frames.
+   const arctic=[.137,.506,.728],leather=[.336,.171,.101],sherpa=[1,.921,.758],bronze=[.975,.615,.219];
+   this.spin([[.391,.94],[.654,.929],[.832,.874],[1.045,.743],[1.214,.584],[1.316,.399],[1.373,.155],[1.382,.019]],arctic,6);
+   for(let j of [-1,0,1]){
+    let a=.58*j;
+    this.curve(t=>[sin(a)*.929*cos(PI*t),.558+.842*sin(PI*t),.939*cos(a)*cos(PI*t)],.014,navy,6,38)
+   }
+   this.cord(.472,.946,.946,.072,sherpa,13);
+   this.spin([[.683,.949],[.904,.885]],leather,7);
+   this.thread([[-.25,.863,.976],[0,.939,1.012],[.25,.863,.976]],.061,leather,7);
+   for(let s of [-1,1]){
+    let rot=transform(zero,0,-.13,s*.132);
+    this.ball([s*.965,.096,.016],[.199,.523,.408],sherpa,13,30,20,rot);
+    this.ball([s*1.027,.151,.014],[.162,.522,.375],arctic,6,28,19,rot);
+    button([s*1.062,.13,.349],.071,bronze);
+    const M=transform([s*.39,.913,.821],s*.463,-.245,-.083*s);
+    this.ball(vec(M,[0,0,-.064]),[.402,.356,.166],leather,7,36,19,M);
+    this.ball(vec(M,[0,0,.045]),[.341,.302,.114],[.064,.284,.376],12,36,20,M);
+    for(let [r,z,l,c] of [[1,.083,.045,bronze],[.859,.115,.021,navy]]){
+     this.curve(t=>vec(M,[.356*r*sin(TAU*t),.307*r*cos(TAU*t),z]),l,c,8,43,9)
+    }
+    for(let j=0;j<8;j++)button(vec(M,[.358*sin(PI*.25*j),.306*cos(PI*.25*j),.125]),.015,egg);
+    this.curve(t=>vec(M,[-.134+t*.245,.188-.056*t+.043*sin(t*PI),.145]),t=>.021*sin(PI*t),cream,11,11)
+   }
+  }else if(id===8){
+   // Rose bunny in a lined hood. One ear stands up, one flops forward.
+   const pink=[1,.588,.681],berry=[.891,.249,.406],vanilla=[1,.919,.847];
+   this.spin([[.399,.934],[.597,.968],[.769,.929],[.947,.844],[1.111,.698],[1.208,.485],[1.275,.282],[1.301,.01]],pink,13);
+   this.cord(.487,.96,.96,.081,vanilla,13);
+   for(let s of [-1,1]){
+    const frame=(t,q,z)=>{
+     let phi=s<0?.053+t*.711:.14+t*t*2.25;
+     return [(s<0?-.422-.348*t*t:.428+.257*t+.424*t*t)+q*cos(phi),1.066+(s<0?1.051*t:1.723*t-1.61*t**3)+q*(s<0?1:-1)*sin(phi),.105+.358*t*t+z]
+    };
+    this.surface(30,30,(u,t)=>{
+     let w=.254*sin(t*PI)**.54+.006;
+     return frame(t,sin(u*TAU)*w,cos(u*TAU)*w*.69)
+    },pink,13);
+    this.surface(16,19,(u,v)=>{
+     let t=.131+.787*v,w=.254*sin(t*PI)**.54+.006,a=(u-.5)*1.19*sin(PI*v)**.53;
+     return frame(t,sin(a)*w,cos(a)*(w*.69+.016))
+    },[1,.797,.769],6,false)
+   }
+   for(let j=0;j<7;j++){
+    let a=j*TAU/7;
+    this.ball([.46+sin(a)*.142,.757+cos(a)*.146,.858],[.076,.137,.06],cream,6,18,11,transform(zero,.375,0,-a))
+   }
+   this.ball([.485,.755,.923],[.116,.117,.07],gold,6);
+   this.cord(.603,.969,.969,.011,berry,6)
+  }else{
+   const plum=[.326,.178,.604],iris=[.45,.265,.789],indigo=[.164,.102,.359];
+   const wave=([x,y,z],a)=>[x,y+.094*sin(2*a+.89)+.046*sin(a*3.-.09),z];
+   this.spin([[.469,.765],[.387,1.216],[.413,1.312],[.448,1.343],[.501,1.296],[.577,.767]],plum,6,wave,72);
+   this.cord(.447,1.341,1.341,.026,gold,8,wave,72);
+   this.spin([[.445,.99],[.649,.927],[.817,.764],[1.069,.624,.607,-.015],[1.147,.611,.59,-.023],[1.19,.576,.551,-.027],[1.361,.474,.444,-.066],[1.541,.371,.347,-.143],[1.741,.259,.243,-.294],[1.853,.194,.173,-.446],[1.898,.145,.128,-.622],[1.855,.092,.069,-.802],[1.74,.012,.01,-.951]],iris,6);
+   this.spin([[.547,.984],[.636,.971],[.868,.792],[.876,.764]],indigo,7);
+   this.cord(.601,.978,.978,.019,gold,8);
+   this.cord(.847,.814,.814,.017,gold,8);
+   this.star([.025,.761,.953],.239,gold,-.108);
+   for(let j=0;j<9;j++){
+    const a=j*TAU/9+.36,y=.988+.137*(j%3),r=.663-.628*(y-1.);
+    this.star([-.039+r*sin(a),y,r*cos(a)],j%2?.071:.112,gold,1.83*j,a)
+   }
+   this.curve(t=>[-.932-.092*t,1.759-.244*t,.078*t],.018,gold,8,8);
+   this.star([-1.024,1.45,.079],.177,gold,.316);
+   this.curve(t=>{
+    let a=.683+t*(TAU-1.25);
+    return [-.176+.143*cos(a),1.486+.151*sin(a),.388-.077*sin(a)]
+   },t=>.061*sin(t*PI),gold,8,24)
+  }
+  return m.pack()
+ }
+}
+
+// The face, hands and hats have separate pivots. Squash is volume preserving.
+// Passes share exactly one pose for the main image, mirrors and photo samples.
+const PAL_VERT=`
+layout(location=0) in vec3 pointIn;
+layout(location=1) in vec3 normalIn;
+layout(location=2) in vec2 uvIn;
+layout(location=3) in vec4 tintIn;
+uniform mat4 VP,pose;
+uniform vec4 act,sway;
+out vec3 P,nor,local,col;
+out vec2 st;
+flat out int kind;
+void main(){
+ kind=int(tintIn.w+.5);
+ vec3 p=pointIn,N=normalIn;
+ local=p;st=uvIn;col=tintIn.xyz;
+ if(kind==1||kind==5){
+  float side=sign(p.x),wave=side>0.?act.w:sway.z;
+  vec2 v=p.xy-vec2(side*.765,-.328);
+  float a=wave*side;
+  mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
+  p.xy+=rot*v-v;
+  p.z+=.129*side*sway.w+.112;
+  N.xy=rot*N.xy;
+ }else if(kind==2||kind==3){
+  p.y=.041+(p.y-.041)*act.z;
+  p.z+=.052*(1.-act.z);
+  p.y+=.025*(1.-act.z)*(sq(p.x-sign(p.x)*.345)*51.-.4);
+  if(kind==3&&act.z<.28)p.z-=.21;
+ }else if(kind>=6){
+  float a=sway.x;
+  mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
+  p.y-=.51;p.xy=rot*p.xy;p.y+=.51+sway.y;N.xy=rot*N.xy;
+ }
+ vec3 squash=vec3(inversesqrt(act.y),act.y,inversesqrt(act.y));
+ p*=squash;
+ nor=mat3(pose)*(N/squash);
+ P=(pose*vec4(p*act.x,1.)).xyz;
+ gl_Position=VP*vec4(P,1.);
+}
+`;
+const PAL_FRAG=GLSL.env+GLSL.shadows+`
+in vec3 P,nor,local,col;
+in vec2 st;
+flat in int kind;
+uniform vec3 observer;
+uniform sampler2D lampMap;
+uniform float pass,planeY;
+out vec4 frag;
+// Triplanar textile nap. The derivative filter dissolves individual fibres
+// below one pixel so stitches and beads remain still on moving cameras.
+float rnd3(vec3 v){
+ vec3 p=fract(v*vec3(.1013,.1031,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
+}
+float dust(vec3 s){
+ vec3 q=floor(s),t=fract(s);t=t*t*(3.-2.*t);
+ vec3 e=vec3(0.,1.,0.);
+ return mix(mix(mix(rnd3(q),rnd3(q+e.yxx),t.x),mix(rnd3(q+e),rnd3(q+e.yyx),t.x),t.y),
+            mix(mix(rnd3(q+e.xxy),rnd3(q+e.yxy),t.x),mix(rnd3(q+e.xyy),rnd3(q+e.yyy),t.x),t.y),t.z);
+}
+void main(){
+ if(pass>.5&&P.y<planeY-.11)discard;
+ vec3 N=unitv(nor),V=unitv(observer-P);
+ if(dot(N,V)<0.&&kind>=6)N=-N;
+ float facing=sat(dot(N,V)),edge=1.-facing,detail=1.-smoothstep(.012,.044,length(fwidth(local)));
+ float vis=climate==1?1.:visibility(P,N);
+ vec3 c=col;
+ bool fleece=kind<2||kind==4||kind==5||kind==13;
+ bool fabric=fleece||kind==6||kind==9||kind==10;
+ float ao=1.;
+ if(fabric&&detail>.001){
+  vec3 s=local;
+  float f=dust(s*vec3(14.,10.,14.));
+  float v=dust(s*vec3(134.,56.,138.)+f*4.);
+  float grain=rnd3(floor(s*428.));
+  float weave=0.;
+  if(kind==9){
+   vec2 uv=vec2(60.*st.x,local.y*12.);
+   float rib=abs(fract(uv.x)-.5);
+   weave=cos(2.*PI*(uv.y-.63*rib))*.103-.22*smoothstep(.29,.49,rib);
+  }
+  if(kind==10){
+   float u=st.x*165.,d=35.*(length(local.xz)*.71-local.y);
+   weave=.078*cos(2.*PI*d)+.076*sin(2.*PI*(u+fract(d)*.71));
+  }
+  float fibre=(v-.5)*(fleece?.37:.225)+(f-.5)*.134+(grain-.5)*.154+weave;
+  c*=1.+detail*fibre;
+  N=unitv(N+detail*vec3(f-.5,v-.5,grain-.5)*(fleece?.279:.129));
+ }
+ if(kind==0||kind==4){
+  // The brow sits just inside the hatband and the eyes sit in the nap.
+  float eye=length((vec2(abs(local.x),local.y)-vec2(.345,.041))/vec2(.143,.26));
+  float orbit=(1.-smoothstep(1.,1.38,eye))*step(.61,local.z);
+  ao*=1.-.42*orbit;
+  ao*=1.-.499*smoothstep(.132,.454,local.y);
+  ao*=1.-.316*smoothstep(.694,.943,abs(local.x))*(1.-smoothstep(-.554,-.258,local.y));
+  ao*=1.-.129*detail*(1.-smoothstep(.0,.022,abs(local.x)))*smoothstep(.0,.35,local.y);
+ }else if(kind==1||kind==5){
+  ao*=.587+.413*smoothstep(.776,1.12,abs(local.x));
+ }else if(kind==2){
+  c=mix(vec3(.41,.181,.051),vec3(.05,.023,.039),smoothstep(-.99,.456,st.y));
+  c*=1.-.33*smoothstep(.78,1.,length(st*vec2(7.1,1.)));
+ }else if(kind==3){
+  frag=vec4(vec3(1.68,1.62,1.59),1.);return;
+ }else if(kind>=6){
+  ao*=.82+.18*smoothstep(.43,1.08,local.y);
+  if(fabric)ao*=.82+.18*smoothstep(-.85,.04,N.y);
+ }
+ float top=sat(.5+.5*N.y);
+ vec3 sky=skyCol*(.174+.946*top);
+ vec3 bounce=climate==3?vec3(.468,.492,.528):climate==2?vec3(.42,.291,.145):vec3(.27,.233,.174);
+ vec3 key=lightCol*(.67*vis);
+ vec3 fill=sky+bounce*(1.-top)*.465+vec3(.086,.079,.084);
+ vec3 side=vec3(0.);
+ if(climate==1){
+  vec2 uv=(vec2(P.x,-P.z)+vec2(17.,64.))/vec2(34.,560.);
+  vec3 lamps=textureLod(lampMap,uv,0.).rgb;
+  vec3 nearSign=lamps*lamps*4.;
+  side=mix(vec3(.516,.089,.102),vec3(.076,.311,.476),sat(N.x*.5+.5));
+  fill+=min(nearSign*.331,vec3(.534))*(.49+.51*top)+vec3(.034)+side*(.217+.625*edge);
+ }else if(climate==3){
+  fill+=vec3(.094,.073,.056);
+ }
+ float wrap=fleece?.38:.179;
+ float lambert=sat((dot(sun,N)+wrap)/(1.+wrap));
+ vec3 base=srgb(max(c,vec3(.001)));
+ vec3 irradiance=fill+key*lambert;
+ vec3 result=base*irradiance*ao;
+ if(kind!=2)result*=1.-.27*edge;
+ if(fabric){
+  result+=.103*sq(edge)*c*(fill+.73*key)*ao;
+  if(fleece)result*=mix(.537,1.06,smoothstep(.01,.684,top));
+ }else{
+  float metal=kind==8?1.:0.;
+  float power=kind==2?116.:kind==7?39.:83.;
+  float lobe=pow(sat(dot(N,unitv(V+sun))),power);
+  float spec=kind==2?.014:kind==8?.736:kind==11?.383:.203;
+  vec3 R=reflect(-V,N);
+  vec3 refl=mix(fill*.216,skyCol+.62*side,smoothstep(-.26,.59,R.y));
+  float strip=smoothstep(.439,.613,R.y)*.37;
+  vec3 f=mix(vec3(1.),base,metal);
+  result+=f*spec*(key*lobe*1.75+(sq(edge)+strip)*refl);
+  if(kind==12)result+=mix(vec3(.015,.048,.075),.571*skyCol+.21*side,smoothstep(-.1,.204,R.y));
+ }
+ frag=vec4(max(vec3(0.),result),1.);
+}
+`;
+
+// Local occlusion under each ball supplements the true dynamic cast shadows.
+// The receiving patch follows slopes and cambers, including the bridge deck.
+const PAL_SHADE_V=`
+layout(location=0) in vec3 p;
+layout(location=4) in vec4 anchor;
+layout(location=5) in vec4 span;
+layout(location=6) in vec4 gradient;
+uniform mat4 VP;
+out vec2 delta;
+out vec3 P;
+out float alpha;
+void main(){
+ vec2 v=vec2(p.x*span.z,p.z*span.w);
+ vec2 offset=vec2(span.x*v.x-span.y*v.y,span.y*v.x+span.x*v.y);
+ P=anchor.xyz+vec3(offset.x,dot(gradient.xy,offset),offset.y);
+ delta=p.xz;
+ alpha=anchor.w;
+ gl_Position=VP*vec4(P,1.);
+ gl_Position.z-=.000031*gl_Position.w;
+}
+`;
+const PAL_SHADE_F=`
+in vec2 delta;
+in vec3 P;
+in float alpha;
+out vec4 frag;
+void main(){
+ float r=dot(delta,delta);
+ if(r>=1.)discard;
+ frag=vec4(.008,.007,.013,alpha*sq(1.-r));
+}
+`;
+
+class RoadPals{
+ constructor(renderer){
+  this.r=renderer;const g=renderer.g,maker=new PalTailor();
+  this.costume=new Pipeline(g,'wool & millinery',PAL_VERT,PAL_FRAG);
+  this.cast=new Pipeline(g,'companion shadows',PAL_VERT,`void main(){}`);
+  this.decal=new Pipeline(g,'soft landing',PAL_SHADE_V,PAL_SHADE_F);
+  this.coat=new Geometry(g,maker.body());
+  this.locks=new Geometry(g,maker.pile(7900,442,false));
+  this.hats=PAL_HATS.map((name,i)=>new Geometry(g,new PalTailor().hat(i)));
+  const patch=new MeshData();
+  patch.grid(1,1,(u,v)=>patch.v([2*u-1,0,2*v-1],up));
+  this.shade=new Geometry(g,patch.pack(),Array(10));
+  this.live=[];this.memory=PAL_HATS.map(()=>({}));
+ }
+ castDepth(VP){
+  if(MAP===NIGHT)return;
+  const P=this.cast.use().set('VP',VP),r=this.r;
+  for(let pal of this.live){
+   if(abs(pal.slot)>13)continue;
+   P.set('pose',pal.pose).set('act',pal.act).set('sway',pal.sway);
+   r.solid(this.coat);r.solid(this.hats[pal.id])
+  }
+ }
+ // Position is in metres along the actual verge. The half-width shrinks
+ // before the first bridge post; the Hong Kong track stays outside the rails.
+ lane(s,side,id,time){
+  const d=width(s),b=MAP===0?smooth(SPAN+7,SPAN+.5,abs(s-BR)):0;
+  const wave=.113*sin(time*2.71+id*4.17)+.066*cos(.473*s+id*3.4);
+  let verge=MAP===NIGHT?(side<0?5.18:4.863):MAP===COAST?d-1.217:d-(MAP===WINTER?.808:1.03);
+  return side*mix(max(2.128,verge)+wave,2.499+wave*.452,b)
+ }
+ // Two pairs travel alongside the car. At each handover the lead pair
+ // eases back as two more come into view along the road ahead.
+ station(j,s){
+  const events=[-300,-100,93,234,343,800,900];
+  const trail=x=>x<-5?0:x>5?x:.05*sqnum(x+5);
+  return 1.868-3.734*smooth(-7,7,s-events[j+1])
+      +.857*(trail(events[j]+5-s)-trail(s-events[j+2]+5))
+ }
+ // Reserve the car's swept sides. A hard turn or a steering input against
+ // the verge opens the formation longitudinally instead of crossing the car.
+ spot(car,slot,side,id,t){
+  const a=roadAngle(car.s),c=cos(a),q=sin(a);
+  const d=this.lane(car.s,side,id,t)-car.d;
+  const margin=d*side*c-1.812*abs(near(a,car.yaw));
+  const space=smooth(2.49,1.526,margin);
+  // Keep the order in each line continuous, even when the car is held
+  // against the edge throughout a handover. The middle runner rounds
+  // the corner of the chassis instead of swapping ends in one frame.
+  const extension=space*3.13*slot/sqrt(.692+slot*slot);
+  const planned=slot+extension;
+  let s=car.s+mix(c*(planned+q*d),planned,smooth(6,16,abs(planned)));
+  let x=centre(s)+this.lane(s,side,id,t);
+  if(abs(planned)<6){
+   const dx=x-car.p[0],dz=car.s-s;
+   const u=side*(dx*car.inv[0]+dz*car.inv[8]),v=abs(dx*car.inv[2]+dz*car.inv[10]);
+   const guard=1.546*(1.-smooth(3.112,4.17,v));
+   const adjust=(guard-u+sqrt(sqnum(guard-u)+.008))*.5;
+   const steer=side*adjust*(1.-smooth(4.18,5.43,v));
+   x+=car.body[0]*steer;s-=car.body[2]*steer
+  }
+  if(!MAP&&abs(s-BR)<SPAN+1.56){
+   const b=smooth(SPAN+1.56,SPAN,abs(s-BR)),mid=centre(s);
+   x=mix(x,mid+clamp(x-mid,-2.649,2.649),b)
+  }
+  // Ease in on the final approach. The porch extends into the forest
+  // verge and the post stands right on the sand track at the lighthouse.
+  // Leave the four mailboxes clear, including when parking off-centre.
+  if(car.s>END-21){
+   const nearBox=side===(MAP===COAST||MAP===NIGHT?-1:1);
+   if(!MAP||MAP===COAST||nearBox){
+    const k=smooth(END-21,END-5,car.s);
+    const lead=slot*.748-(nearBox?1.468:.528);
+    const approach=car.s+lead;
+    const verge=[3.143,5.09,3.419,3.66][MAP];
+    const extent=verge-.132*slot+.089*sin(id+t*1.5);
+    const aim=centre(approach)+side*extent;
+    const gap=side*((aim-car.p[0])*car.inv[0]-lead*car.inv[8]);
+    const clear=1.582-gap;
+    const room=(clear+sqrt(clear*clear+.018))*.5/max(.38,car.inv[0]);
+    x=mix(x,aim+side*room,k);s=mix(s,approach,k);
+    // Round the corner of the car while the formation tightens, even
+    // if the driver holds full steering lock against the road edge.
+    const dx=x-car.p[0],dz=car.s-s;
+    const u=side*(dx*car.inv[0]+dz*car.inv[8]),v=abs(dx*car.inv[2]+dz*car.inv[10]);
+    const margin=1.581*(1.-smooth(3.192,4.012,v))-u;
+    const slide=side*(margin+sqrt(margin*margin+.007))*.5*smooth(0,.12,k);
+    x+=car.body[0]*slide;s-=car.body[2]*slide
+   }
+  }
+  return [x,roadH(x,s),-s]
+ }
+ // A loose semicircle clear of the car, title and route cards on the
+ // opening shot. The driving cut starts the normal roadside formation.
+ welcome(car,side,pair,t,id){
+  const u=MAP===NIGHT?
+   (side===1?(pair?2.354:2.026):(pair?-3.217:-2.342)):
+   (side===1?(pair?2.637:2.41):(pair?-2.741:-2.354));
+  const v=MAP===NIGHT?
+   (side===1?(pair?.027:-1.424):(pair?.572:-1.462)):
+   (side===1?(pair?-1.88:-3.027):(pair?-2.382:-.635));
+  const p=vec(car.body,[u+.054*sin(t*2.723+id),0,v+.074*cos(t*2.116+id)]);
+  p[1]=roadH(p[0],-p[2]);
+  return p
+ }
+ // The photo camera orbits a frozen pose, not the centre of the vehicle.
+ // Fit the whole silhouette in portrait too. If the orbit meets the car or
+ // the tram line, shorten its arm and compensate with the field of view.
+ portrait(lens,aspect,game){
+  const pal=this.live.find(a=>a.id===lens.subject);
+  if(!pal)return;
+  const height=[.216,.252,.278,.154,.179,.246,.436,.219,.579,.417][pal.id];
+  const target=vec(pal.pose,[0,pal.size*height,0]);
+  const yaw=atan2(pal.pose[8],pal.pose[10])+lens.orbitX*RAD;
+  const pitch=clamp(.101+.411*pal.pose[9]+lens.orbitY*RAD,-.11,1.206);
+  const dir=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
+  const frame=pal.size*max(2.299,1.901/aspect)*lens.zoom;
+  const dist=pal.size*7.86*lens.zoom;
+  const a=vec(game.car.inv,target),b=vec(game.car.inv,dir,0);
+  let near=dist;
+  for(let j=1;j<=16;j++){
+   const t=dist*j/16;
+   const s=-target[2]-dir[2]*t,x=target[0]+t*dir[0];
+   const shoulder=pal.side*(x-centre(s));
+   let blocked=abs(a[0]+t*b[0])<1.278&&abs(a[2]+t*b[2])<2.886&&a[1]+t*b[1]<2.072;
+   if(MAP===NIGHT)blocked||=shoulder>5.69||(pal.side===1&&shoulder<4.22);
+   else blocked||=shoulder>width(s)-(MAP===0?.344:.11);
+   if(blocked){near=max(.646,t-dist/16);break}
+  }
+  const eye=mad(target,dir,near);
+  eye[1]=max(eye[1],roadH(eye[0],-eye[2])+.142);
+  const cam=viewScene(eye,target,2*atan(frame/near),aspect,107,up,.045);
+  cam.companion=true;
+  cam.focusZ=max(.21,len(sub(target,eye))-pal.size*.71+lens.refocus*.147);
+  cam.aperture=game.dof;cam.tilt=.173;cam.exposure=game.exposure;
+  return cam
+ }
+ step(cam,car,t,config){
+  const current=this.live;
+  if(config.state==='photo'&&current.length&&this.time===t&&car===this.car&&this.route===MAP)return;
+  current.length=0;
+  const reset=this.route!==MAP||this.car!==car||abs(car.s-this.s)>2.45||t<this.time||t-this.time>.45;
+  const dt=reset?0:t-this.time;
+  this.travel=reset?car.s:this.travel+abs(car.s-this.s);
+  this.time=t;this.car=car;this.route=MAP;this.s=car.s;
+  const speed=smooth(.17,7.47,abs(car.v));
+  for(let j=0;j<5;j++){
+   const center=this.station(j,car.s);
+   if(abs(center)>=30)continue;
+   for(let i=0;i<2;i++){
+    const id=PAL_ORDER[MAP][j*2+i],side=i?1:-1,mem=this.memory[id];
+    const init=reset||mem.last===undefined||t-mem.last>.45;
+    const seed=id*2.39996;
+    mem.last=t;
+    const drift=.226*sin(2.256*t+seed)+.174*sin(.752*t+seed*1.67);
+    const f=t*(1.173+.075*sin(seed))+.148*this.travel+.077*sin(t*1.752+seed*2)+seed;
+    const u=f-floor(f),p=clamp((u-.056)/.888),air=4*p*(1-p);
+    const contact=1.-smooth(.021,.18,min(u,1-u));
+    const advance=-.092*sin(u*TAU)*speed;
+    const stagger=MAP===NIGHT&&side>0?1.114:side*(j%2?-.239:.239);
+    const slot=center+drift+stagger+advance;
+    const fade=1.-smooth(18.5,29.9,abs(center));
+    const home=config.state==='home'||config.state==='album'||config.state==='reading'||config.state==='prefs'&&config.menuFrom==='home';
+    const foot=home?this.welcome(car,side,j,t,id):this.spot(car,slot,side,id,t);
+    const size=car.rad*[.601,.581,.58,.62,.604,.59,.548,.59,.502,.53][id]*fade;
+    const height=air*mix(.109+.043*cos(t*3.552+id),.319+.041*sin(1.48*t+seed),speed);
+    const press=1-.114*contact+.037*sin(p*TAU+.15);
+    const pos=add(foot,[0,size*(.946*press)+height,0]);
+    const toEye=sub(cam.p,pos),toCar=sub(car.p,pos);
+    const pull=.276+.087*sin(1.411*t+seed);
+    const look=unit(add(unit(toEye),mul(unit(toCar),pull)));
+    let yaw=atan2(look[0],look[2])+.077*sin(2.49*t+seed);
+    const pitch=-clamp(atan2(toEye[1],hypot(toEye[0],toEye[2]))*.762,-.11,.772)+.061*sin(TAU*p+.64);
+    const roll=.103*sin(PI*f)+.046*sin(4.1*t+seed);
+    if(!init&&dt>0)yaw=mem.yaw+near(mem.yaw,yaw)*(1-exp(-dt*14.2));
+    else if(!init&&config.state==='photo')yaw=mem.yaw;
+    mem.yaw=yaw;
+    const blink=abs(((t+id*.751)%(3.763+.383*sin(seed)))-1.636);
+    const lid=.075+.925*smooth(.011,.092,blink);
+    const wing=.063+air*.395-.247*contact+.179*sin(PI*f),swing=sin(3.53*t+seed);
+    const wave=.682*smooth(.62,.97,cos(1.227*t+seed))*sin(13.4*t+seed);
+    current.push({id,side,slot,foot,pos,height,size,pose:transform(pos,yaw,pitch,roll),
+     act:[size,press,lid,wing+max(0,wave)],sway:[-.39*roll+.031*sin(TAU*f-.48),.021*sin(TAU*f-1.37),wing-.319*sin(PI*f)-min(0,wave),swing]})
+   }
+  }
+ }
+ shadows(cam){
+  const r=this.r,g=r.g,m=this.shade,b=m.buf;
+  const [lx,ly,lz]=r.sun,l=max(.001,hypot(lx,lz)),ux=lx/l,uz=lz/l;
+  let n=0;
+  const patch=(x,z,alpha,w,h)=>{
+   const y=roadH(x,-z),j=12*n++;
+   const a=(roadH(x+.155,-z)-roadH(x-.155,-z))/.31;
+   const c=(roadH(x,-z-.155)-roadH(x,-z+.155))/.31;
+   b.set([x,y+(MAP===NIGHT?.010:.027),z,alpha,ux,uz,w,h,clamp(a,-.38,.38),clamp(c,-.38,.38),0,0],j)
+  };
+  for(const pal of this.visible){
+   const [x,y,z]=pal.foot,k=pal.size,h=pal.height;
+   patch(x,z,(MAP===NIGHT?.914:.773)/(1.+3.58*h),k*1.99+h*.473,k*1.87+h*.454)
+  }
+  if(!n)return;
+  this.decal.use().each(r.shared).set('VP',cam.m);
+  g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);
+  m.setInstances(b,n);r.solid(m,n);
+  g.depthMask(true);g.disable(g.BLEND)
+ }
+ draw(cam,pass){
+  const r=this.r,g=r.g;
+  let vis=this.visible||(this.visible=[]);vis.length=0;
+  for(let pal of this.live){
+   const [u,v,z]=project(cam,pal.pos),q=2.29*pal.size;
+   if(z<=.066||abs(u)>1+q*cam.proj[0]/z||abs(v)>1+q*cam.proj[5]/z)continue;
+   if(pass&&MAP!==NIGHT&&pal.pos[1]<r.shared.planeY-.8)continue;
+   pal.px=pal.size*r.height*cam.proj[5]/z;
+   vis.push(pal)
+  }
+  if(!vis.length)return;
+  if(!pass)this.shadows(cam);
+  const P=this.costume.use().each(r.shared).each({VP:cam.m,observer:cam.p,pass,lampMap:11});
+  for(let pal of vis){
+   P.set('pose',pal.pose).set('act',pal.act).set('sway',pal.sway);
+   r.solid(this.coat);
+   if(!pass&&pal.px>18)r.solid(this.locks);
+   if(!pass&&pal.px>116){
+    if(!this.nap)this.nap=new Geometry(g,new PalTailor().pile(71500,2157,true));
+    r.solid(this.nap)
+   }
+   r.solid(this.hats[pal.id])
+  }
+ }
+}
 
 // Upload quantized positions, octahedral normals, UV, AO and material ID in their
 // native 16-byte representation. Re-expand them in the vertex stage without a
@@ -8260,6 +9026,7 @@ Forest.prototype.compile=function(){
   this.P[id]=new Pipeline(g,id,GLSL.mesh,id.startsWith('cast')?GLSL.cast:id==='ground'?GLSL.soil:id==='car'?GLSL.auto:GLSL[id],flags)
  }
  for(let id of ['sky','haze','pre','finish'])this.P[id]=new Pipeline(g,id,GLSL.screen,GLSL[id]);
+ this.pals=new RoadPals(this);
 };
 Forest.prototype.disposeScene=function(){
  const g=this.g;
@@ -8456,9 +9223,12 @@ Forest.prototype.drawShadows=function(cam,tick,force){
  }
  // The car keeps a separate high-density, live depth projection, including
  // its wheels. No full scene redraw while moving the vehicle or orbiting.
- let vm=this.anchor(this.focus,4.17,B.carDepth);
+ // Double the live extent and resolution together to retain the wheel's
+ // shadow density while covering the companions on both verges.
+ const center=[this.focus[0]-.5*this.vehicle.d,this.focus[1],this.focus[2]];
+ let vm=this.anchor(center,8.34,B.carDepth);
  this.output(B.carDepth);g.clear(g.DEPTH_BUFFER_BIT);
- this.drawCar(cam,3,vm);
+ this.drawCar(cam,3,vm);this.pals.castDepth(vm);
  g.disable(g.POLYGON_OFFSET_FILL);g.colorMask(true,true,true,true);
  this.shared.lm1=this.lm1;this.shared.lm2=this.lm2;
  this.shared.carShadow=15;this.shared.carProj=vm;this.shared.carTexel=1.2/B.carDepth.w;
@@ -8913,6 +9683,10 @@ class Lens{
  zoomBy(k){this.zoom=clamp(this.zoom*k,.634,1.65);this.wait=3.5}
  view(game,dt,aspect){
   let c=game.car,z=c.s,time=game.time,photo=game.state==='photo',home=game.state==='home'||game.state==='load'||game.state==='album'||game.state==='reading'||game.state==='prefs'&&game.menuFrom==='home';
+  if(photo&&this.subject!=null){
+   let portrait=game.renderer.pals.portrait(this,aspect,game);
+   if(portrait)return portrait
+  }
   let narrow=aspect<1.05,superWide=aspect>2.7;
   let speed=abs(c.v),auto=game.cruise,at=game.state==='arrive'||game.state==='done';
   let direction=roadAngle(clamp(z-4,0,END));
@@ -8978,6 +9752,7 @@ class Lens{
     if(this.preset!==1){
      u[1]=front?10.8:clamp(u[1]*.61,8.9,14.3);
      u[2]=min(11.62,u[2]);u[3]=38.;u[4]=front?-.18:2.661;
+     if(!front&&this.preset===0){let k=smooth(2.29,1.62,aspect*(game.side?.5:1));u[5]+=.629*k;u[3]+=2.24*k}
     }
     u[7]*=.742;u[8]*=.836;
     if(auto&&this.preset===4){
@@ -9010,6 +9785,28 @@ class Lens{
    pose=next.map((x,i)=>mix([-26,23.85,14.3,35.36,1.42,.61,1.04,.96,1.2][i],x,f))
   }
   if(narrow&&!home&&!photo&&!at){pose=pose.slice();pose[3]+=9.7;pose[2]*=1.09}
+  if(!home&&!at&&!photo&&this.preset!==3&&chase){
+   const a=aspect*(game.side?.5:1);
+   if(a<1.926){
+    pose=pose.slice();
+    const k=smooth(1.16,.451,a);
+    pose[0]*=1.-.76*k;
+    pose[1]+=k*(MAP===NIGHT?8:3.26);
+    pose[2]*=1.+.174*k;
+    if(MAP===NIGHT){
+     const o=smooth(1.926,.92,a);
+     pose[5]=mix(pose[5],-c.d,o);
+     pose[3]+=smooth(1.88,1.3,a)*3.34;
+    }
+    const span=MAP===NIGHT?6.08:MAP===COAST?5.79:MAP===WINTER?5.17:4.78;
+    const need=2*atan(span/(max(6.5,pose[2]-2.2)*a))/RAD;
+    pose[3]=max(pose[3],min(104,need));
+   }
+  }
+  if(!home&&!at&&!photo&&this.preset===0&&!game.cruise){
+   const lane=MAP===NIGHT?-1.886:0;
+   pose[5]+=clamp((lane-c.d)*.55,-2.45,2.45)*smooth(.0,1.52,game.launch)
+  }
   if(!photo&&!at){this.raw=pose.slice();this.wasChasing=chase}
   let [az,elev,d,fov,lead,shift,focus,aperture,tilt]=pose;
   if(!home&&!at){
@@ -9124,8 +9921,8 @@ class ForestAudio{
    pinewind:route===WINTER?amb*(.64+.11*sin(s*.062)):0,
    roll:gas*(.42+v*.044)*amb*(1.-river*.58)*[1,.7,.88,.68][route]};
   for(let k in this.stems){
-   let a=this.stems[k];const distance=app.mail?.source?(k==='tune'?.185:.25):1;
-   a.mix.gain.setTargetAtTime(vol[k]*distance,t,app.mail?.source ? .085 :k==='roll'?.13:.32);
+   let a=this.stems[k];
+   a.mix.gain.setTargetAtTime(vol[k],t,k==='roll'?.13:.32);
    if(k==='roll')a.track.playbackRate.setTargetAtTime(.59+v*.079,t,.12)
   }
   this.master.gain.setTargetAtTime(app.muted||document.hidden?0:suspended?.34:1,t,.14)
@@ -9226,7 +10023,6 @@ class Devices{
    if(e.repeat)return;
    if(k==='KeyM')g.soundToggle();
    if(k==='KeyF')fullscreen();
-   if(k==='Space'&&g.state!=='album'){e.preventDefault();g.mail.toggle()}
    if(k==='Enter'&&g.state==='done')g.start(g.lastAuto);
    return
   }
@@ -9247,6 +10043,8 @@ class Devices{
   else if(k==='KeyM')g.soundToggle();
   else if(k==='KeyP')g.togglePhoto();
   else if(k==='KeyC'&&g.state==='drive')g.nextLens();
+  else if(g.state==='photo'&&k==='KeyC')g.focusPal();
+  else if(g.state==='photo'&&g.lens.subject!=null&&['ArrowLeft','ArrowRight'].includes(k))g.focusPal(k==='ArrowLeft'?-1:1);
   else if(k==='KeyH'&&g.state==='drive')document.body.classList.toggle('clean');
   else if(k==='KeyT'&&g.state==='drive')g.switchCruise();
   else if(k==='KeyV'&&g.state==='drive'){
@@ -9272,7 +10070,6 @@ class Devices{
   if(pressed(0)){if(g.state==='home'||g.state==='done')g.start(false);else if(g.state==='pause')g.escape()}
   if(pressed(1)&&['pause','prefs','photo','album','reading','done'].includes(g.state))g.escape();
   const topAction=pressed(3);
-  if(topAction&&['done','reading'].includes(g.state))g.mail.toggle();
   if(topAction&&g.state==='drive')g.nextLens();if(pressed(2)&&g.state==='drive')g.switchCruise();
   let stick=pad.axes[0]||0;
   if(abs(stick)>.14)control.steer=clamp((abs(stick)-.14)/.86)*sign(stick);
@@ -9296,6 +10093,7 @@ function bindInterface(game){
  let click={
   go:()=>game.start(false),tour:()=>game.start(true),pref:()=>game.preferences(),settings:()=>game.preferences(),close:()=>game.escape(),
   sound:()=>game.soundToggle(),expand:fullscreen,rest:()=>game.pause(),resume:()=>game.escape(),shoot:()=>game.togglePhoto(),
+  palToggle:()=>game.focusPal(),prevPal:()=>game.focusPal(-1),nextPal:()=>game.focusPal(1),
   returnPhoto:()=>game.togglePhoto(),lens:()=>game.nextLens(),savePhoto:()=>game.takePhoto(),resetLens:()=>game.resetPhoto(),
   leave:()=>game.home(),backHome:()=>game.home(),again:()=>game.start(game.lastAuto),restart:()=>game.start(game.cruise),
   pilot:()=>game.switchCruise(),pilotMini:()=>game.switchCruise(),swap:()=>{game.escape();game.switchCruise()},retry:()=>location.reload()
@@ -9328,7 +10126,7 @@ function bindInterface(game){
  window.addEventListener('resize',()=>{setDisplay(game);if(game.renderer&&game.loaded){game.renderer.fit();game.dirty=true}});
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&game.state==='drive')game.pause();
-  game.audio?.visibility();game.mail?.visibility()
+  game.audio?.visibility()
  });
  if(!document.fullscreenEnabled)$('expand').hidden=true;
  game.setSoundIcon()
@@ -9373,7 +10171,7 @@ function updateGarage(game){
 
  $('view').setAttribute('aria-label','驾驶理想 '+m.name+' '+m.edition+'，从'+r.name+'前往'+r.to);
  $all('#lighting button').forEach((b,i)=>b.textContent=r.lights[i]);
- write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.1.0');
+ write('versionLine',r.name+'　·　理想 '+m.name+' '+m.edition+'　·　四季版 2.2.0');
  setIcon('sprig',game.route===0?'sprig':game.route===1?'mail':'ridge')
 }
 function setDisplay(game){
@@ -9516,30 +10314,29 @@ class FrameMeter{
  }
 }
 
-// The letter text is always available, including when sound is muted or offline.
+// IDs and row order are stable so earlier mailbox receipts still resolve.
 const CORRESPONDENCE=[
- {"id":"father","from":"父亲","title":"那把蓝伞","sign":"爸爸","lines":["门后那把蓝伞，爸把伞骨修好了。","以前接你放学，你老说，“爸，你把伞打歪了。”","上回你来车站接我，到家我才发现，你那边肩膀全湿了。","怎么连这个，也学爸呀。"],"read":true,"intro":4.913,"cues":[5.331,9.231,13.491,19.211]},
- {"id":"mother","from":"母亲","title":"那一声妈","sign":"妈妈","lines":["你昨天发的那条语音，前头空了好几秒。","我以为没录上，刚要关，就听见你叫了声妈。","后头你问我炖鱼放不放糖，我都答完了，又把那条语音听了好几遍。","其实啊，哪天就想叫一声妈，也可以打来。"],"read":true,"intro":5.061,"cues":[5.562,9.762,14.022,20.602]},
- {"id":"husband","from":"老公","title":"阳台上的两把椅子","sign":"老公","lines":["你去阳台等我，楼下的桂花开了。","我把那两把椅子，又搬到一块儿了。","以前咱们租的房子，阳台小，只够肩膀挨着肩膀坐。后来房子大了，我倒有点儿想念那会儿了。","等我啊，五分钟。"],"read":true,"intro":5.076,"cues":[5.366,8.886,12.386,20.946]},
- {"id":"wife","from":"老婆","title":"够咱俩盖的","sign":"老婆","lines":["昨天你在沙发上睡着了，手里还攥着遥控器。","我伸手去拿，你眼睛都没睁，先把毯子往我这边扯了扯。","你说你，自己两只脚还露在外头呢。","今天我把那条大毯子洗了，晒了一天的太阳，香喷喷的。够咱俩盖的。"],"read":true,"intro":5.186,"cues":[5.682,10.539,15.419,19.159]},
- {"id":"son","from":"儿子","title":"最会等人的人","sign":"儿子","lines":["今天老师让我们给最棒的人画一张奖状。我写的是，“最会等人的人。”","我学骑车那天，骑两下就要回一次头。每次你都在，还假装一点儿都不累。","现在我能骑好远了。","下回你蹲下来系鞋带，我也会停下来等你。"],"read":false,"intro":5.672,"cues":[]},
- {"id":"daughter","from":"女儿","title":"书包里的午觉","sign":"女儿","lines":["今天画全家福，我把你画得最小。","老师问我，怎么把大人画得这么小呀？我说，这样我就能把你装进书包啦。","中午发牛奶，我给你也留一盒。","要是你累了，就挨着我的铅笔盒，睡一小觉。"],"read":false,"intro":5.57,"cues":[]},
- {"id":"brother","from":"哥哥","title":"下一个路口","sign":"哥哥","lines":["咱家那辆旧自行车，车铃居然还响。","以前哥去接你放学，你嫌让同学看见了没面子，非让我在下一个路口等你。","其实啊，我老早就到了，就躲在那棵大树后头。","现在也一样。哪天想找哥了，打个电话，我去接你。"],"read":true,"intro":5.281,"cues":[5.75,9.6,15.93,20.34]},
- {"id":"sister","from":"姐姐","title":"那颗草莓","sign":"姐姐","lines":["你还记得吗？咱俩小时候分蛋糕，得先拿尺子量。","上回你来我家，我就进厨房拿了两把叉子。等我回来，大块的已经挪到我这边了，连那颗草莓也在。","我当时就想，原来当姐姐，也有人让着呀。"],"read":true,"intro":5.305,"cues":[5.731,10.071,19.821]},
- {"id":"youngerbro","from":"弟弟","title":"电池盖里的纸条","sign":"弟弟","lines":["那个坏了好多年的小收音机，我给修好了。","拆开才发现，电池盖里贴着张纸条，写着，“别拿走，我弟睡前要听。”","就你那一笔一画的字，我一眼就认出来了。","小时候有你给我撑腰，真挺神气的。以后，也有我。"],"read":true,"intro":4.707,"cues":[5.111,8.641,15.881,19.001]},
- {"id":"youngersis","from":"妹妹","title":"口袋里的糖","sign":"妹妹","lines":["我又偷偷穿你那件大外套了。袖子还是长，手一缩，正好。","上学那会儿穿着它去考试，我就觉得，你陪我一块儿去了。","明天，换你去忙那件大事了。","我在你口袋里放了颗糖。摸到的时候，就当我捏了捏你的手。"],"read":true,"intro":5.1,"cues":[5.534,11.654,16.724,19.744]},
- {"id":"puppy","from":"宠物狗狗","title":"再拐一个弯","sign":"你的小狗","lines":["你一直以为我不认路吧？","每次快到家了，我都要拐去那棵树底下，左闻闻，右闻闻。其实呀，那棵树我早就闻熟了。","我就是想，再跟你多走一小段。","今天走累了？那咱俩就坐会儿。我最会陪你坐着了。"],"read":true,"intro":5.37,"cues":[5.687,7.747,15.497,18.257]},
- {"id":"kitty","from":"宠物猫猫","title":"我没在等你","sign":"你的小猫","lines":["先说好，我没等你。我在门口趴着，是因为那块地砖，嗯，凉快。","你一回来我就去蹭你，那是得检查一下，你在外面有没有摸别的小猫。","行啦，靠过来点儿，今天借你一只爪子。","呼噜声开着呢，睡吧。"],"read":true,"intro":5.398,"cues":[5.815,11.975,18.045,21.815]},
- {"id":"teacher","from":"老师","title":"两颗星","sign":"老师","lines":["翻出你写的作文，题目叫《我的理想》。","你说，长大了，要开着车，让爸爸妈妈坐在后排看风景。","我当年在旁边画了两颗星。要是今天再批一次，我想多写一句。","同学，路上那么多好看的风景，你也记得看看。"],"read":true,"intro":4.984,"cues":[5.457,9.183,15.122,20.942]},
- {"id":"friend","from":"朋友","title":"两只鸭子","sign":"老朋友","lines":["上次你发来一句，“在吗？”过了一会儿，又撤回了。其实我看见了。","后来咱俩在河边坐了一个钟头，光看两只鸭子抢一片菜叶子。","到现在我也不知道你那天想说什么。","周末还去吗？我带两杯热的，咱们接着看鸭子。"],"read":true,"intro":4.968,"cues":[5.383,11.533,16.783,19.963]},
- {"id":"buddy","from":"哥们","title":"球场的台阶","sign":"你的哥们","lines":["球场翻新了，咱俩老坐的那级台阶还在。","你上回跟我说，最近有点儿撑不住了。我这嘴笨，当时就回了个，嗯。","后来我骑车绕了两圈，想明白了。","下回累了，你就叫我。球可以不打，我能陪你坐到灯灭。"],"read":true,"intro":5.097,"cues":[5.505,9.745,15.738,18.975]},
- {"id":"bestie","from":"闺蜜","title":"拍糊的那张","sign":"闺蜜","lines":["我把那天拍糊的照片洗出来了。就是风把你刘海吹得竖起来，咱俩笑到蹲地上那张。","你老嫌自己不上相。可我一看到它，连你笑到最后打了个嗝儿，都听得见。","亲爱的，真想让你借我的眼睛，看一回你自己。"],"read":true,"intro":4.941,"cues":[5.381,12.551,20.131]},
- {"id":"grandpa","from":"爷爷","title":"再画一道","sign":"爷爷","lines":["门框上那几道铅笔印，爷爷没让他们刷掉。最矮的那道啊，你还偷偷踮了脚。","上个月你回来，站在门边替我换灯泡，我才想起来，得有好些年没给你量身高了。","下回回来，你往那儿一站，让爷爷再画一道。"],"read":true,"intro":5.195,"cues":[5.71,14.0,22.44]},
- {"id":"grandma","from":"奶奶","title":"留给你的栗子","sign":"奶奶","lines":["你问我怎么知道你今天回来呀？我哪有那么神。","栗子是昨晚剥的。剥着剥着，碰上一个又大又圆的，就放边上，想着给你留着。","后来一看，嘿，我自己一颗也没吃。"],"read":true,"intro":5.088,"cues":[5.44,9.835,17.625]},
- {"id":"nana","from":"外婆","title":"一小截红线","sign":"外婆","lines":["毛衣收到了吧？你摸摸左边袖口，里头有一小截红线。","小时候你去春游，怕跟人家穿混了，外婆就给你缝这么一小截。","你现在走得远啦。哪天想家了，翻过来摸一摸。","外婆的针脚，还在呢。"],"read":true,"intro":5.398,"cues":[5.838,11.778,18.128,23.008]},
- {"id":"car","from":"爱车","title":"再坐一会儿","sign":"陪你走过这段路的车","lines":["有几回，你把我停好了，手搭在车门上，又收了回来。","歌都放完了，你还坐着。我猜，你是想要一小会儿，只属于自己的时间。","下次，咱们就再坐一会儿。","一起看看车窗上的两滴雨，哪一滴，先跑到底。"],"read":true,"intro":5.035,"cues":[5.531,11.031,18.081,20.801]}
+ {"id":"father","from":"父亲","title":"那把蓝伞","sign":"爸爸","lines":["门后那把蓝伞，爸把伞骨修好了。","以前接你放学，你老说，“爸，你把伞打歪了。”","上回你来车站接我，到家我才发现，你那边肩膀全湿了。","怎么连这个，也学爸呀。"]},
+ {"id":"mother","from":"母亲","title":"那一声妈","sign":"妈妈","lines":["你昨天发的那条语音，前头空了好几秒。","我以为没录上，刚要关，就听见你叫了声妈。","后头你问我炖鱼放不放糖，我都答完了，又把那条语音听了好几遍。","其实啊，哪天就想叫一声妈，也可以打来。"]},
+ {"id":"husband","from":"老公","title":"阳台上的两把椅子","sign":"老公","lines":["你去阳台等我，楼下的桂花开了。","我把那两把椅子，又搬到一块儿了。","以前咱们租的房子，阳台小，只够肩膀挨着肩膀坐。后来房子大了，我倒有点儿想念那会儿了。","等我啊，五分钟。"]},
+ {"id":"wife","from":"老婆","title":"够咱俩盖的","sign":"老婆","lines":["昨天你在沙发上睡着了，手里还攥着遥控器。","我伸手去拿，你眼睛都没睁，先把毯子往我这边扯了扯。","你说你，自己两只脚还露在外头呢。","今天我把那条大毯子洗了，晒了一天的太阳，香喷喷的。够咱俩盖的。"]},
+ {"id":"son","from":"儿子","title":"最会等人的人","sign":"儿子","lines":["今天老师让我们给最棒的人画一张奖状。我写的是，“最会等人的人。”","我学骑车那天，骑两下就要回一次头。每次你都在，还假装一点儿都不累。","现在我能骑好远了。","下回你蹲下来系鞋带，我也会停下来等你。"]},
+ {"id":"daughter","from":"女儿","title":"书包里的午觉","sign":"女儿","lines":["今天画全家福，我把你画得最小。","老师问我，怎么把大人画得这么小呀？我说，这样我就能把你装进书包啦。","中午发牛奶，我给你也留一盒。","要是你累了，就挨着我的铅笔盒，睡一小觉。"]},
+ {"id":"brother","from":"哥哥","title":"下一个路口","sign":"哥哥","lines":["咱家那辆旧自行车，车铃居然还响。","以前哥去接你放学，你嫌让同学看见了没面子，非让我在下一个路口等你。","其实啊，我老早就到了，就躲在那棵大树后头。","现在也一样。哪天想找哥了，打个电话，我去接你。"]},
+ {"id":"sister","from":"姐姐","title":"那颗草莓","sign":"姐姐","lines":["你还记得吗？咱俩小时候分蛋糕，得先拿尺子量。","上回你来我家，我就进厨房拿了两把叉子。等我回来，大块的已经挪到我这边了，连那颗草莓也在。","我当时就想，原来当姐姐，也有人让着呀。"]},
+ {"id":"youngerbro","from":"弟弟","title":"电池盖里的纸条","sign":"弟弟","lines":["那个坏了好多年的小收音机，我给修好了。","拆开才发现，电池盖里贴着张纸条，写着，“别拿走，我弟睡前要听。”","就你那一笔一画的字，我一眼就认出来了。","小时候有你给我撑腰，真挺神气的。以后，也有我。"]},
+ {"id":"youngersis","from":"妹妹","title":"口袋里的糖","sign":"妹妹","lines":["我又偷偷穿你那件大外套了。袖子还是长，手一缩，正好。","上学那会儿穿着它去考试，我就觉得，你陪我一块儿去了。","明天，换你去忙那件大事了。","我在你口袋里放了颗糖。摸到的时候，就当我捏了捏你的手。"]},
+ {"id":"puppy","from":"宠物狗狗","title":"再拐一个弯","sign":"你的小狗","lines":["你一直以为我不认路吧？","每次快到家了，我都要拐去那棵树底下，左闻闻，右闻闻。其实呀，那棵树我早就闻熟了。","我就是想，再跟你多走一小段。","今天走累了？那咱俩就坐会儿。我最会陪你坐着了。"]},
+ {"id":"kitty","from":"宠物猫猫","title":"我没在等你","sign":"你的小猫","lines":["先说好，我没等你。我在门口趴着，是因为那块地砖，嗯，凉快。","你一回来我就去蹭你，那是得检查一下，你在外面有没有摸别的小猫。","行啦，靠过来点儿，今天借你一只爪子。","呼噜声开着呢，睡吧。"]},
+ {"id":"teacher","from":"老师","title":"两颗星","sign":"老师","lines":["翻出你写的作文，题目叫《我的理想》。","你说，长大了，要开着车，让爸爸妈妈坐在后排看风景。","我当年在旁边画了两颗星。要是今天再批一次，我想多写一句。","同学，路上那么多好看的风景，你也记得看看。"]},
+ {"id":"friend","from":"朋友","title":"两只鸭子","sign":"老朋友","lines":["上次你发来一句，“在吗？”过了一会儿，又撤回了。其实我看见了。","后来咱俩在河边坐了一个钟头，光看两只鸭子抢一片菜叶子。","到现在我也不知道你那天想说什么。","周末还去吗？我带两杯热的，咱们接着看鸭子。"]},
+ {"id":"buddy","from":"哥们","title":"球场的台阶","sign":"你的哥们","lines":["球场翻新了，咱俩老坐的那级台阶还在。","你上回跟我说，最近有点儿撑不住了。我这嘴笨，当时就回了个，嗯。","后来我骑车绕了两圈，想明白了。","下回累了，你就叫我。球可以不打，我能陪你坐到灯灭。"]},
+ {"id":"bestie","from":"闺蜜","title":"拍糊的那张","sign":"闺蜜","lines":["我把那天拍糊的照片洗出来了。就是风把你刘海吹得竖起来，咱俩笑到蹲地上那张。","你老嫌自己不上相。可我一看到它，连你笑到最后打了个嗝儿，都听得见。","亲爱的，真想让你借我的眼睛，看一回你自己。"]},
+ {"id":"grandpa","from":"爷爷","title":"再画一道","sign":"爷爷","lines":["门框上那几道铅笔印，爷爷没让他们刷掉。最矮的那道啊，你还偷偷踮了脚。","上个月你回来，站在门边替我换灯泡，我才想起来，得有好些年没给你量身高了。","下回回来，你往那儿一站，让爷爷再画一道。"]},
+ {"id":"grandma","from":"奶奶","title":"留给你的栗子","sign":"奶奶","lines":["你问我怎么知道你今天回来呀？我哪有那么神。","栗子是昨晚剥的。剥着剥着，碰上一个又大又圆的，就放边上，想着给你留着。","后来一看，嘿，我自己一颗也没吃。"]},
+ {"id":"nana","from":"外婆","title":"一小截红线","sign":"外婆","lines":["毛衣收到了吧？你摸摸左边袖口，里头有一小截红线。","小时候你去春游，怕跟人家穿混了，外婆就给你缝这么一小截。","你现在走得远啦。哪天想家了，翻过来摸一摸。","外婆的针脚，还在呢。"]},
+ {"id":"car","from":"爱车","title":"再坐一会儿","sign":"陪你走过这段路的车","lines":["有几回，你把我停好了，手搭在车门上，又收了回来。","歌都放完了，你还坐着。我猜，你是想要一小会儿，只属于自己的时间。","下次，咱们就再坐一会儿。","一起看看车窗上的两滴雨，哪一滴，先跑到底。"]}
 ];
-const GREETING=from=>'亲爱的理想车主，您的'+from+'给您写了一封信，请查收。';
 
 // Small postmarks, one for each correspondent. Paths use a shared 40 × 40 viewBox.
 const LETTER_STAMPS=[
@@ -9570,21 +10367,13 @@ function markOf(index){return '<svg viewBox="0 0 40 40" aria-hidden="true"><path
 // The next draw is committed once at delivery. Opening the collection never draws.
 class Mailbox{
  constructor(app){
-  this.game=app;this.key='ideal-letters.box.1';this.serial=0;
+  this.game=app;this.key='ideal-letters.box.1';
   this.size=CORRESPONDENCE.length;this.book=[];this.cycle=[];
-  this.source=null;this.offset=0;
   this.restore();this.count();
-  for(const event of ['wheel','pointerdown','keydown']){
-   $('bodyScroll').addEventListener(event,()=>{this.trackPage=false},{passive:true})
-  }
   $('openBox').onclick=()=>this.archive();
   $('closeBox').onclick=()=>app.home();
   $('boxGo').onclick=()=>app.home();
   $('allLetters').onclick=()=>this.archive();
-  $('listen').onclick=()=>this.toggle();
-  $('mailMute').onclick=()=>app.soundToggle();
-  $('mailTimeline').oninput=()=>this.seek();
-  $('mailTimeline').onchange=()=>this.seek(true);
   $('again').onclick=()=>app.state==='reading'?this.archive():app.start(app.lastAuto);
   $('backHome').onclick=()=>app.home();
   window.addEventListener('storage',e=>{
@@ -9619,9 +10408,6 @@ class Mailbox{
  }
  choose(rec){
   this.current=rec;this.story=CORRESPONDENCE[rec.i];
-  this.serial++;this.offset=0;this.finished=false;this.wanted=false;this.failed=false;
-  this.buffer=null;this.loading=false;this.active=false;
-  if(!this.game.muted&&this.game.audio.ctx)this.fetch()
  }
  deliver(){
   if(!this.current)this.prepare();
@@ -9646,7 +10432,6 @@ class Mailbox{
    b.innerHTML='<span class="smallStamp">'+markOf(r.i)+'</span><span class="keptInfo"><small>'+l.from+' · '+ROUTES[r.m].name+'</small><b>'+l.title+'</b></span>'+icon('right');
    b.onclick=()=>{
     if(this.game.state!=='album')return;
-    if(!this.game.muted)this.game.audio.init();
     this.bookY=tiles.scrollTop;this.choose(r);this.game.page('reading');this.show(true)
    };
    tiles.append(b)
@@ -9657,9 +10442,9 @@ class Mailbox{
   const r=this.current,l=this.story,route=ROUTES[r.m],date=new Date(r.ts);
   const put=(id,value)=>$(id).textContent=value;
   put('postmark',old?route.name+' · '+FLEET[r.c].name:route.to+' 已签收');
-  put('writer','来自'+l.from+'的信'+(!l.read?' · 文字信':''));
+  put('writer','来自'+l.from+'的信');
   put('dayMark',[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('.'));
-  put('subject',l.title);put('salutation',GREETING(l.from));put('signature',l.sign);
+  put('subject',l.title);put('signature',l.sign);
   $('stampArt').innerHTML=markOf(r.i);
   $('sheet').dataset.tint=route.key;
   $('reply').replaceChildren(...l.lines.map(line=>{let p=document.createElement('p');p.textContent=line;return p}));
@@ -9668,150 +10453,9 @@ class Mailbox{
   put('againText',old?'回到信匣':'再送一封');put('backHome',old?'返回首页':'换条路线');
   $('nextLetter').hidden=old;$('receipt').hidden=old;$('allLetters').hidden=old;
   if(old)$('finishPerf').hidden=true;
-  this.trackPage=true;this.paragraph=null;$('bodyScroll').scrollTop=0;
-  this.active=true;this.wanted=!this.game.muted;
-  this.paint(true);
-  if(this.wanted)this.play()
+  $('bodyScroll').scrollTop=0
  }
- async fetch(){
-  const audio=this.game.audio,ctx=audio.ctx;
-  if(this.loading||this.buffer||!ctx||!this.story)return;
-  const serial=this.serial;
-  this.loading=true;this.failed=false;this.paint(true);
-  try{
-   const bytes=await assetBytes(audio.files['letter'+String(this.current.i+1).padStart(2,'0')+'.mp3']);
-   if(serial!==this.serial)return;
-   const data=await ctx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
-   if(serial!==this.serial)return;
-   this.loading=false;this.buffer=data;
-   if(this.active&&this.wanted)this.play();else this.paint(true)
-  }catch{
-   if(serial!==this.serial)return;
-   this.loading=false;this.failed=true;this.wanted=false;this.paint(true)
-  }
- }
- play(){
-  if(!this.active||this.source||!this.wanted||document.hidden||this.game.muted)return;
-  const a=this.game.audio,ctx=a.ctx;
-  if(!ctx||ctx.state==='closed'){
-   this.wanted=false;this.failed=true;this.paint(true);return
-  }
-  if(ctx.state!=='running'){
-   const serial=this.serial;
-   if(!this.resuming){
-    this.resuming=true;ctx.resume().then(()=>{
-     if(serial!==this.serial)return;
-     this.resuming=false;
-     if(ctx.state==='running')this.play();else this.interrupt()
-    }).catch(()=>{if(serial===this.serial)this.interrupt()})
-   }
-   this.paint(true);return
-  }
-  if(!this.buffer){this.fetch();this.paint(true);return}
-  const src=ctx.createBufferSource(),env=ctx.createGain();
-  this.source=src;this.level=env;src.buffer=this.buffer;
-  const t=ctx.currentTime;
-  if(this.offset>=this.buffer.duration-.02)this.offset=0;
-  if(this.finished||this.offset===0&&this.paragraph!==-1){this.trackPage=true;$('bodyScroll').scrollTop=0}
-  this.paragraph=null;this.start=t-this.offset;
-  this.finished=false;this.seeking=false;
-  src.connect(env).connect(a.master);
-  env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(.96,t+.025);
-  src.onended=()=>{
-   src.disconnect();env.disconnect();if(src!==this.source)return;
-   this.offset=this.buffer.duration;this.finished=true;this.source=null;this.level=null;
-   this.wanted=false;this.paint(true);a.update(true)
-  };
-  src.start(t,this.offset);this.paint(true);a.update(true)
- }
- interrupt(){
-  this.resuming=false;this.wanted=false;this.paint(true)
- }
- position(){
-  return this.source?clamp(this.game.audio.ctx.currentTime-this.start,0,this.buffer.duration):this.offset
- }
- stop(){
-  if(!this.source)return;
-  const src=this.source,gain=this.level.gain,t=this.game.audio.ctx.currentTime;
-  this.offset=this.position();this.source=null;this.level=null;
-  gain.cancelScheduledValues(t);gain.setTargetAtTime(0,t,.007);
-  src.stop(t+.046);this.game.audio.update(true)
- }
- toggle(){
-  if(!this.active)return;
-  if(this.game.muted){this.game.soundToggle();if(!this.finished)return}
-  if(this.source||this.wanted&&this.loading){this.wanted=false;this.stop();this.paint(true);return}
-  this.game.audio.init();this.resuming=false;this.wanted=true;this.play()
- }
- muted(){
-  if(!this.active)return;
-  if(this.game.muted){this.stop();this.wanted=false}
-  else if(!this.finished){this.wanted=true;this.play()}
-  this.paint(true)
- }
- visibility(){
-  if(!this.active)return;
-  if(document.hidden)this.stop();
-  else if(this.wanted)this.play();
-  this.paint(true)
- }
- seek(commit=false){
-  if(!this.active||!this.buffer)return;
-  const t=Number($('mailTimeline').value);
-  this.seeking=!commit;
-  this.stop();this.offset=this.buffer.duration*t/1000;
-  this.finished=this.offset>=this.buffer.duration-.015;
-  if(this.finished&&commit)this.wanted=false;
-  if(commit&&this.wanted)this.play();
-  this.paint(true)
- }
- follow(t,playing){
-  const cues=this.story.cues,scroll=$('bodyScroll');
-  let current=-1;
-  if(cues?.length&&!this.finished&&(playing||this.offset>0)){
-   for(let i=0;i<cues.length;i++)if(t+.11>=cues[i])current=i
-  }
-  if(current===this.paragraph)return;
-  this.paragraph=current;
-  const rows=Array.from($('reply').children);
-  rows.forEach((p,i)=>p.classList.toggle('readingNow',i===current));
-  // Keep a reader's manual scroll position. Only follow when a line would be hidden.
-  if(!this.trackPage||this.seeking||!playing||scroll.scrollHeight<=scroll.clientHeight+1)return;
-  const line=rows[current]||$('salutation');
-  const r=line.getBoundingClientRect(),s=scroll.getBoundingClientRect();
-  const last=current===rows.length-1;
-  if(r.top<s.top+1||r.bottom>s.bottom-4||last){
-   const top=current<0?0:last&&r.height+$('signature').offsetHeight+16<s.height?scroll.scrollHeight:scroll.scrollTop+r.top-s.top-10;
-   scroll.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
-  }
- }
- paint(force=false){
-  if(!this.active)return;
-  const t=this.position(),dur=this.buffer?.duration||0,ctx=this.game.audio.ctx;
-  if(!force&&(!this.source||Math.abs(this.tick-t)<.095))return;
-  this.tick=t;
-  const busy=this.wanted&&this.loading,playing=!!this.source,paused=!playing&&this.offset>0&&this.offset<dur-.01;
-  const muted=this.game.muted,ready=ctx?.state==='running';
-  const label=muted?'开启声音':this.failed?'重试':busy?'取消':playing?'暂停':this.finished?'重听':paused?'继续':'播放';
-  const msg=muted?'静音阅读':this.failed?'语音暂未载入':!ctx?'点此听信':!ready?'点此继续':busy?'正在收信':this.finished?(this.story.read?'朗读结束':'报信结束 · 请读信'):paused?'已暂停':!playing?'听来信':t<this.story.intro?'收到来信':this.story.from+'在读信';
-  const put=(id,text)=>{let el=$(id);if(el.textContent!==text)el.textContent=text};
-  const time=s=>Math.floor(s/60)+':'+String(Math.floor(s)%60).padStart(2,'0');
-  if(force){
-   setIcon('listen',busy||playing?'pause':this.finished?'reset':'play');
-   $('listen').setAttribute('aria-label',label);$('listen').title=label;
-   setIcon('mailMute',muted?'mute':'speaker');$('mailMute').setAttribute('aria-label',muted?'开启声音':'静音');
-   $('mailTimeline').disabled=!dur;
-   $('sheet').classList.toggle('playing',playing)
-  }
-  put('readState',msg);put('mailTime',dur?time(t)+' / '+time(dur):'—');
-  if(!this.seeking)putSlider('mailTimeline',dur?Math.round(1000*t/dur):0);
-  $('salutation').classList.toggle('announcing',playing&&t<this.story.intro);
-  this.follow(t,playing)
- }
- leave(){
-  this.serial++;this.active=false;this.wanted=false;this.resuming=false;this.seeking=false;
-  this.stop();this.buffer=null;this.current=null;this.story=null;this.loading=false;this.offset=0
- }
+ leave(){this.current=this.story=null}
 }
 
 const REVIEW=new URLSearchParams(location.search).has('review');
@@ -9959,7 +10603,7 @@ class Letter{
  soundToggle(){
   if(!this.audio)return;
   this.muted=!this.muted;if(!this.muted)this.audio.init();
-  this.mail?.muted();this.audio.update(true);this.setSoundIcon();this.store()
+  this.audio.update(true);this.setSoundIcon();this.store()
  }
  setSoundIcon(){setIcon('sound',this.muted?'mute':'speaker');$('sound').setAttribute('aria-pressed',String(!this.muted))}
  switchCruise(force){
@@ -9985,11 +10629,29 @@ class Letter{
   }else if(this.state==='photo'){
    let b=this.saved;
    this.dof=b.aperture;this.exposure=b.exp;this.lens.orbitX=b.az;this.lens.orbitY=b.y;this.lens.zoom=b.z;
-   this.lens.refocus=0;this.page('drive');this.clock=performance.now()
+   this.lens.subject=null;this.lens.refocus=0;this.page('drive');this.clock=performance.now()
   }
  }
+ focusPal(dir=0){
+  if(this.state!=='photo')return;
+  const L=this.lens,pals=this.renderer.pals.live.filter(p=>abs(p.slot)<8);
+  const i=pals.findIndex(p=>p.id===L.subject);
+  const select=dir!==0||i<0;
+  const idx=i<0?0:(i+pals.length+dir)%pals.length;
+  if(!select||!pals.length){this.resetPhoto();return}
+  L.subject=pals[idx].id;L.orbitX=L.orbitY=L.refocus=0;L.zoom=1;
+  $('photoLabel').hidden=true;$('palNav').hidden=false;
+  $('palName').textContent=PAL_HATS[L.subject];
+  $('palIndex').textContent=(idx+1)+' / '+pals.length;
+  $('palToggleText').textContent='回到车辆';
+  $('palToggle').setAttribute('aria-pressed','true');
+  putSlider('focal',0);this.dirty=true
+ }
  resetPhoto(){
-  this.lens.orbitX=this.saved.az;this.lens.orbitY=this.saved.y;this.lens.zoom=this.saved.z;
+  this.lens.subject=null;
+  $('palToggleText').textContent='理想同学';$('palToggle').setAttribute('aria-pressed','false');
+  $('photoLabel').hidden=false;$('palNav').hidden=true;
+    this.lens.orbitX=this.saved.az;this.lens.orbitY=this.saved.y;this.lens.zoom=this.saved.z;
   this.lens.refocus=0;this.exposure=this.saved.exp;this.dof=this.saved.aperture;
   putSlider('aperture',round(this.dof*100));putSlider('ev',round(this.exposure*100));putSlider('focal',0);this.dirty=true
  }
@@ -10085,7 +10747,6 @@ class Letter{
    if(this.dirty||['drive','arrive','home','done'].includes(this.state)){
     this.meter.begin();this.draw(dt,this.dirty);this.meter.record(t,elapsed)
    }
-   if(this.mail.active)this.mail.paint();
    this.audio.update()
   }
   requestAnimationFrame(next=>this.run(next))
@@ -10097,4 +10758,4 @@ window.addEventListener('DOMContentLoaded',async()=>{
  catch(e){console.error(e);if(app)app.fail(e.message.includes('浏览器')?e.message:'当前设备没有完成图形初始化，请开启硬件加速并重新加载。')}
 });
 
-</script><script type="application/json" id="files">{"alpine.webp":"./src/assets/alpine.webp?rev=cf20b6af5408","ambience.mp3":"./src/assets/ambience.mp3?rev=3dc259cd0b99","arcade.webp":"./src/assets/arcade.webp?rev=b69116eeebf4","arrival.webp":"./src/assets/arrival.webp?rev=d222e9426b72","bank.gz":"./src/assets/bank.gz?rev=3cac4f7333db","bark.webp":"./src/assets/bark.webp?rev=ffba61008043","bark2.webp":"./src/assets/bark2.webp?rev=19f11cb80b70","bark2n.webp":"./src/assets/bark2n.webp?rev=01d6dbaac27e","barkn.webp":"./src/assets/barkn.webp?rev=ec0209f28d07","boards.webp":"./src/assets/boards.webp?rev=3bf1ef58463c","boardsn.webp":"./src/assets/boardsn.webp?rev=f69c2fce643b","brook.mp3":"./src/assets/brook.mp3?rev=be4a928d2a98","canopy.webp":"./src/assets/canopy.webp?rev=b6b9f6855ea6","debris.webp":"./src/assets/debris.webp?rev=8d3c0532ae0b","debrisn.webp":"./src/assets/debrisn.webp?rev=03e4c733e27a","fern.webp":"./src/assets/fern.webp?rev=68ce37dd26b5","fernn.webp":"./src/assets/fernn.webp?rev=7b698297b0a8","full.gz":"./src/assets/full.gz?rev=9914b2c085d0","home.gz":"./src/assets/home.gz?rev=ccf206f4d1a0","i6.gz":"./src/assets/i6.gz?rev=9bfbec9adc8c","i6plate.webp":"./src/assets/i6plate.webp?rev=0ea9e9fbab85","ink0.webp":"./src/assets/ink0.webp?rev=ed0fce435550","ink1.webp":"./src/assets/ink1.webp?rev=44b8544ec80c","ink2.webp":"./src/assets/ink2.webp?rev=00258482deca","ink3.webp":"./src/assets/ink3.webp?rev=d22fafbc2b56","ink4.webp":"./src/assets/ink4.webp?rev=7e9b4fb7f441","leaf.webp":"./src/assets/leaf.webp?rev=83f056aca4fa","letter01.mp3":"./src/assets/letter01.mp3?rev=570be028c6b4","letter02.mp3":"./src/assets/letter02.mp3?rev=6aa379af4cb3","letter03.mp3":"./src/assets/letter03.mp3?rev=6f204f98ef1e","letter04.mp3":"./src/assets/letter04.mp3?rev=f9b4230a07d4","letter05.mp3":"./src/assets/letter05.mp3?rev=7ba573305e7b","letter06.mp3":"./src/assets/letter06.mp3?rev=a59bba1a6a03","letter07.mp3":"./src/assets/letter07.mp3?rev=5771fea9b2f7","letter08.mp3":"./src/assets/letter08.mp3?rev=feca32236ed5","letter09.mp3":"./src/assets/letter09.mp3?rev=dac9585cfe92","letter10.mp3":"./src/assets/letter10.mp3?rev=1991089137d1","letter11.mp3":"./src/assets/letter11.mp3?rev=1645d2694a38","letter12.mp3":"./src/assets/letter12.mp3?rev=2d187541b0e9","letter13.mp3":"./src/assets/letter13.mp3?rev=069840d260fa","letter14.mp3":"./src/assets/letter14.mp3?rev=02dffc6a9968","letter15.mp3":"./src/assets/letter15.mp3?rev=7c2dc0cdd489","letter16.mp3":"./src/assets/letter16.mp3?rev=f32542de34ba","letter17.mp3":"./src/assets/letter17.mp3?rev=cabd05b317c7","letter18.mp3":"./src/assets/letter18.mp3?rev=1652ebde942c","letter19.mp3":"./src/assets/letter19.mp3?rev=24fefeece780","letter20.mp3":"./src/assets/letter20.mp3?rev=b07770b737ca","litter.webp":"./src/assets/litter.webp?rev=ec5cd4ba669d","littern.webp":"./src/assets/littern.webp?rev=a0c6f286215c","livis.gz":"./src/assets/livis.gz?rev=bed515c4c646","livisplate.webp":"./src/assets/livisplate.webp?rev=b1498bad9bf2","loam.webp":"./src/assets/loam.webp?rev=092ffbdc6ea3","loamn.webp":"./src/assets/loamn.webp?rev=3ba1fe569413","moss.webp":"./src/assets/moss.webp?rev=c33bff1aa14f","noise.webp":"./src/assets/noise.webp?rev=0720e702c394","pinewind.mp3":"./src/assets/pinewind.mp3?rev=3386fd92f415","plate.webp":"./src/assets/plate.webp?rev=b02b49af24c8","post0.webp":"./src/assets/post0.webp?rev=f1762f6b42ef","post1.webp":"./src/assets/post1.webp?rev=d20d34f513f1","post2.webp":"./src/assets/post2.webp?rev=f66dd19a1704","post3.webp":"./src/assets/post3.webp?rev=9fc9213044ab","powder.webp":"./src/assets/powder.webp?rev=42c44ebc1e03","powdern.webp":"./src/assets/powdern.webp?rev=f1bd0dbfd08b","rainfall.mp3":"./src/assets/rainfall.mp3?rev=0481abadc137","rock.webp":"./src/assets/rock.webp?rev=5c1f2988776e","rockn.webp":"./src/assets/rockn.webp?rev=9748a2e4606b","roll.mp3":"./src/assets/roll.mp3?rev=92808e7cd6de","root.webp":"./src/assets/root.webp?rev=2363d0f6f99c","rootn.webp":"./src/assets/rootn.webp?rev=e5c2c0b06181","sand.webp":"./src/assets/sand.webp?rev=f78ece9e6071","sandn.webp":"./src/assets/sandn.webp?rev=3de177ae9971","shore.webp":"./src/assets/shore.webp?rev=4df21be0e1b9","shoren.webp":"./src/assets/shoren.webp?rev=edd6eda55373","shrub.webp":"./src/assets/shrub.webp?rev=d5a62bf82b2c","shrubn.webp":"./src/assets/shrubn.webp?rev=d2994de9ddf7","sky.webp":"./src/assets/sky.webp?rev=04b5091b68a6","street.webp":"./src/assets/street.webp?rev=3fa748e8def3","streetn.webp":"./src/assets/streetn.webp?rev=ebee8603dd23","stump.webp":"./src/assets/stump.webp?rev=2932a27b835e","stumpn.webp":"./src/assets/stumpn.webp?rev=c5d0b869b0f4","sunset.webp":"./src/assets/sunset.webp?rev=e9b81eb5fd37","surf.mp3":"./src/assets/surf.mp3?rev=8a9946d003af","tune.mp3":"./src/assets/tune.mp3?rev=ee5841d2a119","velvet.webp":"./src/assets/velvet.webp?rev=a90aa66a39cd","velvetn.webp":"./src/assets/velvetn.webp?rev=eabdf885be6f","wall.webp":"./src/assets/wall.webp?rev=93efdd3d82ee","walln.webp":"./src/assets/walln.webp?rev=b01f6b69be0c"}</script></body></html>
+</script><script type="application/json" id="files">{"alpine.webp":"./src/assets/alpine.webp?rev=cf20b6af5408","ambience.mp3":"./src/assets/ambience.mp3?rev=3dc259cd0b99","arcade.webp":"./src/assets/arcade.webp?rev=b69116eeebf4","arrival.webp":"./src/assets/arrival.webp?rev=d222e9426b72","bank.gz":"./src/assets/bank.gz?rev=3cac4f7333db","bark.webp":"./src/assets/bark.webp?rev=ffba61008043","bark2.webp":"./src/assets/bark2.webp?rev=19f11cb80b70","bark2n.webp":"./src/assets/bark2n.webp?rev=01d6dbaac27e","barkn.webp":"./src/assets/barkn.webp?rev=ec0209f28d07","boards.webp":"./src/assets/boards.webp?rev=3bf1ef58463c","boardsn.webp":"./src/assets/boardsn.webp?rev=f69c2fce643b","brook.mp3":"./src/assets/brook.mp3?rev=be4a928d2a98","canopy.webp":"./src/assets/canopy.webp?rev=b6b9f6855ea6","debris.webp":"./src/assets/debris.webp?rev=8d3c0532ae0b","debrisn.webp":"./src/assets/debrisn.webp?rev=03e4c733e27a","fern.webp":"./src/assets/fern.webp?rev=68ce37dd26b5","fernn.webp":"./src/assets/fernn.webp?rev=7b698297b0a8","full.gz":"./src/assets/full.gz?rev=9914b2c085d0","home.gz":"./src/assets/home.gz?rev=ccf206f4d1a0","i6.gz":"./src/assets/i6.gz?rev=9bfbec9adc8c","i6plate.webp":"./src/assets/i6plate.webp?rev=0ea9e9fbab85","ink0.webp":"./src/assets/ink0.webp?rev=ed0fce435550","ink1.webp":"./src/assets/ink1.webp?rev=44b8544ec80c","ink2.webp":"./src/assets/ink2.webp?rev=00258482deca","ink3.webp":"./src/assets/ink3.webp?rev=d22fafbc2b56","ink4.webp":"./src/assets/ink4.webp?rev=7e9b4fb7f441","leaf.webp":"./src/assets/leaf.webp?rev=83f056aca4fa","litter.webp":"./src/assets/litter.webp?rev=ec5cd4ba669d","littern.webp":"./src/assets/littern.webp?rev=a0c6f286215c","livis.gz":"./src/assets/livis.gz?rev=bed515c4c646","livisplate.webp":"./src/assets/livisplate.webp?rev=b1498bad9bf2","loam.webp":"./src/assets/loam.webp?rev=092ffbdc6ea3","loamn.webp":"./src/assets/loamn.webp?rev=3ba1fe569413","moss.webp":"./src/assets/moss.webp?rev=c33bff1aa14f","noise.webp":"./src/assets/noise.webp?rev=0720e702c394","pinewind.mp3":"./src/assets/pinewind.mp3?rev=3386fd92f415","plate.webp":"./src/assets/plate.webp?rev=b02b49af24c8","post0.webp":"./src/assets/post0.webp?rev=f1762f6b42ef","post1.webp":"./src/assets/post1.webp?rev=d20d34f513f1","post2.webp":"./src/assets/post2.webp?rev=f66dd19a1704","post3.webp":"./src/assets/post3.webp?rev=9fc9213044ab","powder.webp":"./src/assets/powder.webp?rev=42c44ebc1e03","powdern.webp":"./src/assets/powdern.webp?rev=f1bd0dbfd08b","rainfall.mp3":"./src/assets/rainfall.mp3?rev=0481abadc137","rock.webp":"./src/assets/rock.webp?rev=5c1f2988776e","rockn.webp":"./src/assets/rockn.webp?rev=9748a2e4606b","roll.mp3":"./src/assets/roll.mp3?rev=92808e7cd6de","root.webp":"./src/assets/root.webp?rev=2363d0f6f99c","rootn.webp":"./src/assets/rootn.webp?rev=e5c2c0b06181","sand.webp":"./src/assets/sand.webp?rev=f78ece9e6071","sandn.webp":"./src/assets/sandn.webp?rev=3de177ae9971","shore.webp":"./src/assets/shore.webp?rev=4df21be0e1b9","shoren.webp":"./src/assets/shoren.webp?rev=edd6eda55373","shrub.webp":"./src/assets/shrub.webp?rev=d5a62bf82b2c","shrubn.webp":"./src/assets/shrubn.webp?rev=d2994de9ddf7","sky.webp":"./src/assets/sky.webp?rev=04b5091b68a6","street.webp":"./src/assets/street.webp?rev=3fa748e8def3","streetn.webp":"./src/assets/streetn.webp?rev=ebee8603dd23","stump.webp":"./src/assets/stump.webp?rev=2932a27b835e","stumpn.webp":"./src/assets/stumpn.webp?rev=c5d0b869b0f4","sunset.webp":"./src/assets/sunset.webp?rev=e9b81eb5fd37","surf.mp3":"./src/assets/surf.mp3?rev=8a9946d003af","tune.mp3":"./src/assets/tune.mp3?rev=ee5841d2a119","velvet.webp":"./src/assets/velvet.webp?rev=a90aa66a39cd","velvetn.webp":"./src/assets/velvetn.webp?rev=eabdf885be6f","wall.webp":"./src/assets/wall.webp?rev=93efdd3d82ee","walln.webp":"./src/assets/walln.webp?rev=b01f6b69be0c"}</script></body></html>

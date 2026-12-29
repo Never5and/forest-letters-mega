@@ -167,6 +167,10 @@ class Lens{
  zoomBy(k){this.zoom=clamp(this.zoom*k,.634,1.65);this.wait=3.5}
  view(game,dt,aspect){
   let c=game.car,z=c.s,time=game.time,photo=game.state==='photo',home=game.state==='home'||game.state==='load'||game.state==='album'||game.state==='reading'||game.state==='prefs'&&game.menuFrom==='home';
+  if(photo&&this.subject!=null){
+   let portrait=game.renderer.pals.portrait(this,aspect,game);
+   if(portrait)return portrait
+  }
   let narrow=aspect<1.05,superWide=aspect>2.7;
   let speed=abs(c.v),auto=game.cruise,at=game.state==='arrive'||game.state==='done';
   let direction=roadAngle(clamp(z-4,0,END));
@@ -232,6 +236,7 @@ class Lens{
     if(this.preset!==1){
      u[1]=front?10.8:clamp(u[1]*.61,8.9,14.3);
      u[2]=min(11.62,u[2]);u[3]=38.;u[4]=front?-.18:2.661;
+     if(!front&&this.preset===0){let k=smooth(2.29,1.62,aspect*(game.side?.5:1));u[5]+=.629*k;u[3]+=2.24*k}
     }
     u[7]*=.742;u[8]*=.836;
     if(auto&&this.preset===4){
@@ -264,6 +269,28 @@ class Lens{
    pose=next.map((x,i)=>mix([-26,23.85,14.3,35.36,1.42,.61,1.04,.96,1.2][i],x,f))
   }
   if(narrow&&!home&&!photo&&!at){pose=pose.slice();pose[3]+=9.7;pose[2]*=1.09}
+  if(!home&&!at&&!photo&&this.preset!==3&&chase){
+   const a=aspect*(game.side?.5:1);
+   if(a<1.926){
+    pose=pose.slice();
+    const k=smooth(1.16,.451,a);
+    pose[0]*=1.-.76*k;
+    pose[1]+=k*(MAP===NIGHT?8:3.26);
+    pose[2]*=1.+.174*k;
+    if(MAP===NIGHT){
+     const o=smooth(1.926,.92,a);
+     pose[5]=mix(pose[5],-c.d,o);
+     pose[3]+=smooth(1.88,1.3,a)*3.34;
+    }
+    const span=MAP===NIGHT?6.08:MAP===COAST?5.79:MAP===WINTER?5.17:4.78;
+    const need=2*atan(span/(max(6.5,pose[2]-2.2)*a))/RAD;
+    pose[3]=max(pose[3],min(104,need));
+   }
+  }
+  if(!home&&!at&&!photo&&this.preset===0&&!game.cruise){
+   const lane=MAP===NIGHT?-1.886:0;
+   pose[5]+=clamp((lane-c.d)*.55,-2.45,2.45)*smooth(.0,1.52,game.launch)
+  }
   if(!photo&&!at){this.raw=pose.slice();this.wasChasing=chase}
   let [az,elev,d,fov,lead,shift,focus,aperture,tilt]=pose;
   if(!home&&!at){

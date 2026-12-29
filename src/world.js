@@ -12,6 +12,7 @@ Forest.prototype.compile=function(){
   this.P[id]=new Pipeline(g,id,GLSL.mesh,id.startsWith('cast')?GLSL.cast:id==='ground'?GLSL.soil:id==='car'?GLSL.auto:GLSL[id],flags)
  }
  for(let id of ['sky','haze','pre','finish'])this.P[id]=new Pipeline(g,id,GLSL.screen,GLSL[id]);
+ this.pals=new RoadPals(this);
 };
 Forest.prototype.disposeScene=function(){
  const g=this.g;

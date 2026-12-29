@@ -86,7 +86,6 @@ class Devices{
    if(e.repeat)return;
    if(k==='KeyM')g.soundToggle();
    if(k==='KeyF')fullscreen();
-   if(k==='Space'&&g.state!=='album'){e.preventDefault();g.mail.toggle()}
    if(k==='Enter'&&g.state==='done')g.start(g.lastAuto);
    return
   }
@@ -107,6 +106,8 @@ class Devices{
   else if(k==='KeyM')g.soundToggle();
   else if(k==='KeyP')g.togglePhoto();
   else if(k==='KeyC'&&g.state==='drive')g.nextLens();
+  else if(g.state==='photo'&&k==='KeyC')g.focusPal();
+  else if(g.state==='photo'&&g.lens.subject!=null&&['ArrowLeft','ArrowRight'].includes(k))g.focusPal(k==='ArrowLeft'?-1:1);
   else if(k==='KeyH'&&g.state==='drive')document.body.classList.toggle('clean');
   else if(k==='KeyT'&&g.state==='drive')g.switchCruise();
   else if(k==='KeyV'&&g.state==='drive'){
@@ -132,7 +133,6 @@ class Devices{
   if(pressed(0)){if(g.state==='home'||g.state==='done')g.start(false);else if(g.state==='pause')g.escape()}
   if(pressed(1)&&['pause','prefs','photo','album','reading','done'].includes(g.state))g.escape();
   const topAction=pressed(3);
-  if(topAction&&['done','reading'].includes(g.state))g.mail.toggle();
   if(topAction&&g.state==='drive')g.nextLens();if(pressed(2)&&g.state==='drive')g.switchCruise();
   let stick=pad.axes[0]||0;
   if(abs(stick)>.14)control.steer=clamp((abs(stick)-.14)/.86)*sign(stick);
@@ -156,6 +156,7 @@ function bindInterface(game){
  let click={
   go:()=>game.start(false),tour:()=>game.start(true),pref:()=>game.preferences(),settings:()=>game.preferences(),close:()=>game.escape(),
   sound:()=>game.soundToggle(),expand:fullscreen,rest:()=>game.pause(),resume:()=>game.escape(),shoot:()=>game.togglePhoto(),
+  palToggle:()=>game.focusPal(),prevPal:()=>game.focusPal(-1),nextPal:()=>game.focusPal(1),
   returnPhoto:()=>game.togglePhoto(),lens:()=>game.nextLens(),savePhoto:()=>game.takePhoto(),resetLens:()=>game.resetPhoto(),
   leave:()=>game.home(),backHome:()=>game.home(),again:()=>game.start(game.lastAuto),restart:()=>game.start(game.cruise),
   pilot:()=>game.switchCruise(),pilotMini:()=>game.switchCruise(),swap:()=>{game.escape();game.switchCruise()},retry:()=>location.reload()
@@ -188,7 +189,7 @@ function bindInterface(game){
  window.addEventListener('resize',()=>{setDisplay(game);if(game.renderer&&game.loaded){game.renderer.fit();game.dirty=true}});
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&game.state==='drive')game.pause();
-  game.audio?.visibility();game.mail?.visibility()
+  game.audio?.visibility()
  });
  if(!document.fullscreenEnabled)$('expand').hidden=true;
  game.setSoundIcon()

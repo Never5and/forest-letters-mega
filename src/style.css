@@ -483,3 +483,25 @@ body.touch #gameplay::after{display:none}
 }
 /* Keep the brief driving prompt in its own fixed position. */
 body[data-page=drive] #notice{transition:none;transform:translateX(-50%)}
+#palToggle,#palNav{position:absolute;top:max(var(--padY),env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;height:46px;border-radius:34px;pointer-events:auto;white-space:nowrap;border:1px solid #fff7dc63;color:var(--warm);font:14px var(--sans);background:#0c211cba;backdrop-filter:blur(12px)}
+#palToggle{left:max(var(--edge),env(safe-area-inset-left));gap:.61em;padding:0 1.18em;width:auto}
+#palToggle svg{width:1.64em;height:1.5em;stroke-linecap:round}
+#palNav{left:50%;transform:translateX(-50%);min-width:15em;gap:.22em}
+#palNav button{height:100%;width:3.1em;flex:none;border-radius:50%}
+#palNav b{font-weight:500;letter-spacing:.056em}
+#palNav small{font:italic .94em Georgia,serif;color:var(--gold);margin-left:.37em}
+#palNav button svg{width:1.3em;height:1.3em}
+#prevPal svg{transform:rotate(180deg)}
+@media(max-width:690px),(max-height:480px){
+ #photoLabel{visibility:hidden}
+ #palToggle,#palNav{height:39px;font-size:12px}
+ #palToggle{padding:0 .77em;gap:.43em}
+ #palNav{left:56%;min-width:auto;gap:0}
+ #palNav button{width:2.75em}
+}
+@media(max-width:420px){
+ #palToggle{left:3vw}
+ #palToggle[aria-pressed=true] svg{display:none}
+ #palNav small{display:none}
+ #palNav{left:54%}
+}

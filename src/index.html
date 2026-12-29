@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#132920">
 <meta name="description" content="在四条移轴风景路线上驾驶理想 MEGA、i6 或 L9 Livis，每送达一次，就会收到一封写给你的信。">
 <meta property="og:title" content="你的理想来信，请查收">
-<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，去送一封信，听一封回信。">
+<meta property="og:description" content="三辆车，四条风景路线。穿过雨夜霓虹、潮湿沙滩和雪岭松林，和戴着十款帽子的理想同学一起送信。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://never5and.github.io/forest-letters-mega/docs/screenshots/00.jpg">
 <meta property="og:url" content="https://never5and.github.io/forest-letters-mega/">
@@ -64,6 +64,15 @@
 <div id="notice" role="status"></div>
 <section id="photo" class="page">
  <button class="disc" id="returnPhoto" aria-label="退出拍照" title="退出拍照   Esc" data-ico="x"></button>
+  <button class="disc" id="palToggle" aria-pressed="false" title="切换车辆与理想同学   C">
+   <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M5.5 8.2C5.8 3.4 9.3 1 14 1s8.3 2.5 8.5 7.2M2.6 7.9c4.1 1.7 18.6 1.7 22.8 0M5.1 9Q1.4 22 14 22T22.9 9"/><path d="M4 15.5c-4-2.2-4.3 5.3 1.7 3.8m18.3-3.8c4-2.2 4.3 5.3-1.7 3.8M11 12.8v2.6m6-2.6v2.6"/></svg>
+   <span id="palToggleText">理想同学</span>
+  </button>
+  <div id="palNav" hidden>
+   <button id="prevPal" aria-label="上一位理想同学" data-ico="right"></button>
+   <span aria-live="polite"><b id="palName"></b> <small id="palIndex"></small></span>
+   <button id="nextPal" aria-label="下一位理想同学" data-ico="right"></button>
+  </div>
  <span id="photoLabel">拖动环视　·　滚动或双指缩放</span>
  <div id="photoBar">
   <label>景深<input type="range" min="0" max="170" value="100" id="aperture"></label>
@@ -124,16 +133,8 @@
     </div>
    </div>
    <div id="bodyScroll" tabindex="0">
-    <p id="salutation"></p>
     <div id="reply"></div>
     <p id="signature"></p>
-   </div>
-   <div id="readingBar">
-    <button id="listen" aria-label="播放"></button>
-    <span id="readState" role="status"></span>
-    <input id="mailTimeline" aria-label="朗读进度" type="range" min="0" max="1000" step="1" value="0" disabled>
-    <span id="mailTime"></span>
-    <button id="mailMute" aria-label="静音"></button>
    </div>
   </article>
   <div id="expect"><p id="nextLetter"></p><button id="allLetters">我的信匣<span id="allCount"></span><i data-ico="right"></i></button></div>
@@ -188,6 +189,7 @@
 /*scene.js*/
 /*renderer.js*/
 /*geometry.js*/
+/*companions.js*/
 /*cars.js*/
 /*world.js*/
 /*optimize.js*/

@@ -32,7 +32,7 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 #done,#album{--seal:#a54530;--edgeInk:#527665;--nightInk:#233a36;--ix:min(4.7vw,9.5vh);padding:0 var(--ix);text-shadow:none}
 #done{background:linear-gradient(90deg,rgba(var(--sceneTint),.35),transparent 70%)}
 #keepsake{width:clamp(452px,min(44vw,81vh),1270px);display:flex;flex-direction:column;align-items:stretch;gap:clamp(9px,1.68vh,29px);max-height:min(94vh,calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px));font-size:clamp(13px,min(1.26vw,2.09vh),32px)}
-.deliveryLine,.paperHead,.address>div,#readingBar,#expect,#postalChoices,.boxHead,#allLetters{display:flex;align-items:center}
+.deliveryLine,.paperHead,.address>div,#expect,#postalChoices,.boxHead,#allLetters{display:flex;align-items:center}
 .deliveryLine{flex-wrap:wrap;row-gap:.35em;column-gap:1em;font-size:.93em;color:var(--warm);text-shadow:0 2px 10px #000b}
 #postmark{display:flex;align-items:center;gap:.65em;letter-spacing:.085em}
 #postmark:before{content:'';height:.48em;width:.48em;background:#ffde9c;border-radius:50%;box-shadow:0 0 .72em #ffd685ab}
@@ -56,29 +56,13 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 #stampArt{position:relative;width:4.45em;height:4.45em;border:1.65px solid var(--edgeInk);border-radius:50%;transform:rotate(-10deg);background:#fff9e6de}
 #stampArt:after{content:'';position:absolute;inset:.18em;border:1px dashed currentColor;border-radius:50%}
 #stampArt svg{width:76%;height:76%;stroke-width:1.7}
-#bodyScroll{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edgeInk) transparent;padding:1.04em .04em .75em;line-break:strict;overflow-wrap:break-word;outline-offset:3px}
+#bodyScroll{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edgeInk) transparent;padding:1.04em .04em 1.28em;line-break:strict;overflow-wrap:break-word;outline-offset:3px}
 #bodyScroll:focus-visible,#kept:focus-visible{outline:1px dotted currentColor}
 #bodyScroll p,#reply{touch-action:pan-y}
-#salutation{font:500 .896em/1.7 var(--sans);letter-spacing:.025em;color:var(--edgeInk);transition:color .32s;margin-bottom:.57em}
-#salutation.announcing{color:var(--seal)}
 #reply{font:normal 1.18em/1.77 var(--serif);letter-spacing:.036em;color:#24362f}
 #reply p+p{margin-top:.28em}
-#reply p{transition:color .34s}
-#reply p.readingNow{color:#8a3926}
-@media(prefers-reduced-motion:reduce){#reply p,#salutation{transition:none}}
 #signature{font:400 1.24em/1.65 var(--brush);color:var(--edgeInk);letter-spacing:.1em;text-align:right;margin:.33em .32em .06em 0}
 #signature:before{content:'';width:1.56em;display:inline-block;border-top:1px solid currentColor;vertical-align:middle;margin-right:.77em}
-#readingBar{border-top:1px solid #8c7e5647;gap:.86em;min-height:4.24em;padding:.46em 0;flex:none;font-size:.9em;color:var(--edgeInk)}
-#readingBar button{border-radius:50%;width:2.65em;height:2.65em;flex:none}
-#readingBar button:focus-visible,#readingBar input:focus-visible{outline-color:var(--edgeInk)}
-#readingBar svg{width:62%;height:62%}
-#readingBar #listen{width:2.92em;height:2.92em;background:var(--edgeInk);color:#fffae9}
-#mailMute{margin-right:-.52em}
-#readState{font-size:.97em}
-#mailTime{font:1.07em/1 Georgia;font-variant-numeric:tabular-nums}
-#mailTimeline{flex:1;min-width:27px;width:8em;touch-action:none;margin:0;cursor:pointer;height:2.5em;background:linear-gradient(to right,var(--edgeInk) var(--pct,0%),#b4ac9c8a var(--pct,0%)) center/100% 3px no-repeat;accent-color:var(--edgeInk)}
-#mailTimeline::-webkit-slider-thumb{background:var(--edgeInk);box-shadow:none;width:.82em;height:.82em;border:0;border-radius:50%}
-#mailTimeline:disabled{opacity:.35;cursor:default}
 #expect{justify-content:space-between;gap:.4em;color:#fff3d4;font:normal .96em/1.55 var(--serif);text-shadow:0 1px 6px #000a}
 #allLetters{font:.94em var(--sans);letter-spacing:.02em;gap:.5em;color:var(--gold);min-height:2.15em;text-shadow:0 1px 8px #0008}
 #allCount{font:italic 1.09em Georgia}
@@ -139,14 +123,10 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 @media(max-width:720px){
  #kept{grid-template-columns:1fr}
  #kept .keptNote{padding:.78em .83em}
- #readingBar{gap:.66em}
  .address>div{font-size:.85em;letter-spacing:.02em}
- #readState{max-width:6.9em;font-size:.94em}
  #emptyBox p{font-size:1.2em}
 }
 @media(max-width:380px),(max-height:570px){
- #readingBar{gap:.51em;font-size:.86em}
- #readState{font-size:.94em;letter-spacing:0}
  #dayMark{display:none}
  #bodyScroll{padding:.72em .2em .55em 0}
  #keepsake{gap:1.25vh;max-height:94vh}
@@ -156,7 +136,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
  .postalArt{width:4.27em}
  .postalArt>svg{width:4.5em}
  #subject{font-size:1.4em}
- #salutation{font-size:.87em}
  #reply{font-size:1.06em;line-height:1.68}
  .paperHead{padding-bottom:.65em}
  #sheet{padding:1em 1.2em 0}
@@ -171,7 +150,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
  .deliveryLine{font-size:.91em}
  #expect{font-size:.93em}
  #sheet{padding:.9em 1.45em 0}
- #readingBar{padding:.14em 0;min-height:3.64em}
  #postalChoices button{font-size:13px}
  #bodyScroll{padding:.45em .44em .3em 0}
  #reply p+p{margin-top:.18em}
@@ -187,7 +165,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
  #stampArt{width:2.79em;height:2.79em}
  .postalArt>svg{height:2.6em}
  #signature{margin:.18em .1em 0 0;font-size:1.12em}
- #salutation{margin-bottom:.21em}
  #expect{min-height:1.55em}
  #allLetters{min-height:1.55em}
 }
@@ -205,10 +182,6 @@ body[data-page=reading] #shade,body[data-page=album] #shade{opacity:1}
 }
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
 #toolbar #openBox{aspect-ratio:auto;align-self:stretch;width:max-content;white-space:nowrap;flex:none}
-#salutation{text-wrap:balance}
-#mailTime{white-space:nowrap}
-#readState{line-height:1.45}
-#readingBar{font-variant-numeric:tabular-nums}
 @media(max-height:440px) and (max-width:870px){
  body[data-page=home] #toolbar{right:max(2.65vw,env(safe-area-inset-right));top:3.2vh;gap:6px}
 }

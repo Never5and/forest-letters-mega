@@ -143,7 +143,7 @@ class Letter{
  soundToggle(){
   if(!this.audio)return;
   this.muted=!this.muted;if(!this.muted)this.audio.init();
-  this.mail?.muted();this.audio.update(true);this.setSoundIcon();this.store()
+  this.audio.update(true);this.setSoundIcon();this.store()
  }
  setSoundIcon(){setIcon('sound',this.muted?'mute':'speaker');$('sound').setAttribute('aria-pressed',String(!this.muted))}
  switchCruise(force){
@@ -169,11 +169,29 @@ class Letter{
   }else if(this.state==='photo'){
    let b=this.saved;
    this.dof=b.aperture;this.exposure=b.exp;this.lens.orbitX=b.az;this.lens.orbitY=b.y;this.lens.zoom=b.z;
-   this.lens.refocus=0;this.page('drive');this.clock=performance.now()
+   this.lens.subject=null;this.lens.refocus=0;this.page('drive');this.clock=performance.now()
   }
  }
+ focusPal(dir=0){
+  if(this.state!=='photo')return;
+  const L=this.lens,pals=this.renderer.pals.live.filter(p=>abs(p.slot)<8);
+  const i=pals.findIndex(p=>p.id===L.subject);
+  const select=dir!==0||i<0;
+  const idx=i<0?0:(i+pals.length+dir)%pals.length;
+  if(!select||!pals.length){this.resetPhoto();return}
+  L.subject=pals[idx].id;L.orbitX=L.orbitY=L.refocus=0;L.zoom=1;
+  $('photoLabel').hidden=true;$('palNav').hidden=false;
+  $('palName').textContent=PAL_HATS[L.subject];
+  $('palIndex').textContent=(idx+1)+' / '+pals.length;
+  $('palToggleText').textContent='回到车辆';
+  $('palToggle').setAttribute('aria-pressed','true');
+  putSlider('focal',0);this.dirty=true
+ }
  resetPhoto(){
-  this.lens.orbitX=this.saved.az;this.lens.orbitY=this.saved.y;this.lens.zoom=this.saved.z;
+  this.lens.subject=null;
+  $('palToggleText').textContent='理想同学';$('palToggle').setAttribute('aria-pressed','false');
+  $('photoLabel').hidden=false;$('palNav').hidden=true;
+    this.lens.orbitX=this.saved.az;this.lens.orbitY=this.saved.y;this.lens.zoom=this.saved.z;
   this.lens.refocus=0;this.exposure=this.saved.exp;this.dof=this.saved.aperture;
   putSlider('aperture',round(this.dof*100));putSlider('ev',round(this.exposure*100));putSlider('focal',0);this.dirty=true
  }
@@ -269,7 +287,6 @@ class Letter{
    if(this.dirty||['drive','arrive','home','done'].includes(this.state)){
     this.meter.begin();this.draw(dt,this.dirty);this.meter.record(t,elapsed)
    }
-   if(this.mail.active)this.mail.paint();
    this.audio.update()
   }
   requestAnimationFrame(next=>this.run(next))
