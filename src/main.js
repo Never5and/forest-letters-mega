@@ -338,6 +338,48 @@ class Letter{
  }
 }
 let app;
+CarArcade.use({
+ limit:1,ready:()=>!!app?.loaded,home:()=>app.state==='home',paused:()=>app.state==='pause',
+ place:(a,w,h)=>[a>2.35?50:54,7.6,h<470],
+ guide:()=>({title:'你的理想来信，请查收',rows:[
+   ['左摇杆 / 方向键','车库选路线 / 驾驶时转向'],[[4,5],'切换车型'],[0,'开始 / 确认'],[7,'油门'],[6,'刹车 / 倒车'],[4,'驻车'],[2,'切换自动巡游'],[3,'切换镜头'],[5,'拍照模式'],[9,'暂停或继续']],
+   note:'开车时右摇杆环顾，按下右摇杆回正。车库里可用上下键浏览其他选项。'}),
+ lost:()=>app.pause(),
+ control(c){
+   const g=app,state=g.state,{hit,slot}=c;
+   if(slot.extra.context!==state){slot.extra.context=state;slot.focus?.classList.remove('car-pad-focus');slot.focus=null}
+   if(hit(9)){if(state==='home')g.start(false);else g.escape();return}
+   if(state==='drive'){
+     if(hit(3))g.nextLens();
+     if(hit(2))g.switchCruise();
+     if(hit(5))g.togglePhoto();
+     if(hit(11))g.recenter();
+     if(hit(1))g.pause();
+     if(hit(0))g.togglePhoto();
+     if(hit(13))c.key('KeyL');
+     if(c.rx||c.ry)moveForestLens(c);
+     return
+   }
+   if(state==='home'&&!slot.focus){
+     if(hit(4)||hit(5)){g.selectRide(g.route,(g.model+(hit(4)?2:1))%3);return}
+     if(c.nav>=2){g.selectRide((g.route+(c.nav===2?3:1))%4,g.model);return}
+     if(hit(0)||hit(2)){g.start(hit(2));return}
+     if(hit(3)){g.preferences();return}
+   }
+   if(state==='photo'){
+     if(hit(5)||hit(1)){g.togglePhoto();return}
+     if(hit(11)){g.resetPhoto();return}
+     if(hit(3))g.focusPal();
+     const zoom=c.value(6)-c.value(7);if(zoom){g.lens.zoomBy(Math.exp(zoom*c.dt*1.2));g.dirty=true}
+     if(c.rx||c.ry)moveForestLens(c)
+   }
+   CarArcade.nav(c,document,'#go,#resume,#savePhoto,#again,#close',()=>g.escape(),'button,input[type=range],input[type=checkbox],[role=button]')
+ }
+});
+function moveForestLens(c){
+ app.lens.drag(119*c.rx*c.dt,72*c.ry*c.dt);app.dirty=true
+}
+
 window.addEventListener('DOMContentLoaded',async()=>{
  try{app=new Letter();await app.boot()}
  catch(e){console.error(e);if(app)app.fail(e.message.includes('浏览器')?e.message:'当前设备没有完成图形初始化，请开启硬件加速并重新加载。')}

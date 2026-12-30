@@ -122,18 +122,8 @@ class Devices{
  }
  pad(){
   let g=this.game,control={steer:0,gas:0,slow:0,stop:false};
-  let pad;
-  try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected)}catch(e){}
-  if(!pad)return control;
-  let pressed=i=>{let down=!!pad.buttons[i]?.pressed;let trigger=down&&!this.buttons[i];this.buttons[i]=down;return trigger};
-  if(pressed(9))g.escape();
-  let left=pressed(14),right=pressed(15),lb=pressed(4),rb=pressed(5);
-  if(g.state==='home'&&(left||right))g.selectRide((g.route+(left?3:1))%4,g.model);
-  if(g.state==='home'&&(lb||rb))g.selectRide(g.route,(g.model+(lb?2:1))%3);
-  if(pressed(0)){if(g.state==='home'||g.state==='done')g.start(false);else if(g.state==='pause')g.escape()}
-  if(pressed(1)&&['pause','prefs','photo','album','reading','done'].includes(g.state))g.escape();
-  const topAction=pressed(3);
-  if(topAction&&g.state==='drive')g.nextLens();if(pressed(2)&&g.state==='drive')g.switchCruise();
+  const pad=CarArcade.pads()[0];
+  if(!pad||g.state!=='drive')return control;
   let stick=pad.axes[0]||0;
   if(abs(stick)>.14)control.steer=clamp((abs(stick)-.14)/.86)*sign(stick);
   if(pad.buttons[14]?.pressed||pad.buttons[15]?.pressed)control.steer=pad.buttons[14].pressed?-1:1;
