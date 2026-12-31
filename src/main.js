@@ -340,7 +340,12 @@ class Letter{
 let app;
 CarArcade.use({
  limit:1,ready:()=>!!app?.loaded,home:()=>app.state==='home',paused:()=>app.state==='pause',
- place:(a,w,h)=>[a>2.35?50:54,7.6,h<470],
+ place:(a,w,h)=>{
+   if(app.state!=='home')return [a>2.35?50:54,7.6,h<470];
+   const mark=document.getElementById('creator').getBoundingClientRect();
+   const box=document.getElementById('openBox').getBoundingClientRect();
+   return [(mark.right+box.left)*50/w,(box.top+box.height*.5)*100/h,h<470||w<620,box.left-mark.right-12]
+ },
  guide:()=>({title:'你的理想来信，请查收',rows:[
    ['左摇杆 / 方向键','车库选路线 / 驾驶时转向'],[[4,5],'切换车型'],[0,'开始 / 确认'],[7,'油门'],[6,'刹车 / 倒车'],[4,'驻车'],[2,'切换自动巡游'],[3,'切换镜头'],[5,'拍照模式'],[9,'暂停或继续']],
    note:'开车时右摇杆环顾，按下右摇杆回正。车库里可用上下键浏览其他选项。'}),

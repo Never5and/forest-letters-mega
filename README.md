@@ -6,7 +6,7 @@
 
 [![你的理想来信，请查收，点击进入游戏](docs/screenshots/00.jpg)](https://never5and.github.io/forest-letters-mega/?v=232)
 
-在抖音、小红书或微信视频号搜索 **拉少年下水**。点一下[主菜单左上角的署名](docs/menu.jpg)，就能复制名字。
+在抖音、小红书、微信视频号或理想社区搜索 **拉少年下水**。点一下[主菜单左上角的署名](docs/menu.jpg)，就能复制名字。
 
 ## PS5 与 Xbox 手柄
 

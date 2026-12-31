@@ -82,6 +82,16 @@ body:not([data-page=home]) #creator{display:none}
 @media(max-width:378px){
  #creator{--mark:21px;font-size:12px;padding-inline:7px}
 }
+@media(max-width:535px),(max-width:610px) and (max-height:420px){
+ body[data-page=home] #toolbar #openBox{aspect-ratio:1;padding:0;align-self:center;width:auto}
+ body[data-page=home] #toolbar #openBox span,body[data-page=home] #toolbar #boxCount{display:none}
+ body[data-page=home] #toolbar #openBox{width:clamp(30px,9vw,36px)}
+}
+@media(max-width:380px){
+ body[data-page=home] #toolbar{gap:4px}
+ body[data-page=home] #toolbar .disc,body[data-page=home] #toolbar #openBox{width:clamp(27px,8.3vw,31px)}
+ #creator{--mark:clamp(17px,5.75vw,21px);padding-inline:6px}
+}
 @media(max-width:355px){#toolbar #boxCount{display:none}}
 @media(max-width:319px){body[data-page=home] #toolbar #openBox span{display:none}}
 
