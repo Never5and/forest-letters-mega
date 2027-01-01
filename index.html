@@ -11882,6 +11882,7 @@ class Letter{
   await r.prepare(files,report,this.route,this.model);
   if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2);this.store()}
   this.car=new Ride(r.wheels,r.spec);
+  if(window.N5Display.embedded)$('load').style.transition='none';
   this.loaded=true;this.queueStart();
   this.home();
   this.draw(.016,true);report(.98);
@@ -11929,6 +11930,7 @@ class Letter{
    this.car=new Ride(r.wheels,r.spec);
    if(REVIEW&&window.game)window.game.car=this.car;
    if(this.quality===3&&!r.original){this.quality=2;selected('gfx',2)}
+   if(window.N5Display.waitScene&&(!await window.N5Display.waitScene(ticket)||!wanted()))return;
    const queued=this.queuedStart;
    this.switching=false;this.queueStart();
    if(this.state==='home')this.home();
@@ -11938,6 +11940,7 @@ class Letter{
    this.draw(0,true);this.preview.hide()
   }catch(e){
    if(!wanted())return;
+   window.N5Display.sceneError?.();
    this.switching=false;this.choiceError=true;this.queueStart();
    this.notify('这段旅程还没有准备好，请检查网络后再点一次出发。',5600);
    if(REVIEW)throw e
