@@ -9,7 +9,7 @@ class Letter{
   this.settings=['target60','showFps','display','music','air','palVolume','muted','dof','light','head','assisted','touch','quality','route','model'];
   this.route=this.model=0;
   if(!REVIEW)try{
-   let data=JSON.parse(localStorage.getItem('forest-letters-1')||'{}');
+   let data=JSON.parse((window.N5Display?.store||localStorage).getItem('forest-letters-1')||'{}');
    for(let k of this.settings)if(typeof data[k]===typeof this[k])this[k]=data[k];
    this.remembered=Number.isInteger(data.quality)
   }catch{}
@@ -28,11 +28,12 @@ class Letter{
   if(REVIEW||this.state==='photo')return;
   try{
    let data={};for(let k of this.settings)data[k]=this[k];
-   localStorage.setItem('forest-letters-1',JSON.stringify(data))
+   (window.N5Display?.store||localStorage).setItem('forest-letters-1',JSON.stringify(data))
   }catch{}
  }
  async boot(){
-  let canvas=$('view'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:REVIEW,depth:true,powerPreference:'high-performance'});
+  if(window.N5Display.low)this.quality=0;
+   let canvas=$('view'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:REVIEW,depth:true,powerPreference:'high-performance'});
   if(!gl)throw Error('需要 WebGL 2，请用开启硬件加速的 Chrome 或 Edge 浏览器打开。');
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.fail('图形设备已暂停。请重新加载关卡。')});
   if(!('DecompressionStream' in window))throw Error('浏览器不支持内置解压，请使用较新版本的 Chrome 或 Edge。');
@@ -53,7 +54,8 @@ class Letter{
   const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'';
   const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||/Mali|Adreno|PowerVR|Apple GPU/i.test(gpu);
   if(!this.remembered){
-   if(mobile)this.quality=max(innerWidth,innerHeight)>=1152&&innerWidth>=innerHeight?2:1;
+   if(window.N5Display.low)this.quality=0;
+    else if(mobile)this.quality=max(innerWidth,innerHeight)>=1152&&innerWidth>=innerHeight?2:1;
    else if(/Intel|SwiftShader|llvmpipe/i.test(gpu))this.quality=1;
    else if(/NVIDIA GeForce RTX|Radeon RX [67]\d\d0/i.test(gpu))this.quality=3
   }

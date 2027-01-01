@@ -45,7 +45,7 @@ class Mailbox{
  restore(){
   if(REVIEW||this.volatile)return;
   try{
-   let data=JSON.parse(localStorage.getItem(this.key)||'{}'),seen=new Set;
+   let data=JSON.parse((window.N5Display?.store||localStorage).getItem(this.key)||'{}'),seen=new Set;
    if(!Array.isArray(data.book)||!Array.isArray(data.cycle))return;
    const ok=i=>Number.isInteger(i)&&i>=0&&i<this.size;
    this.book=data.book.filter(r=>{
@@ -63,7 +63,7 @@ class Mailbox{
   this.leave();this.restore();
   if(this.cycle.length===this.size)this.cycle=[];
   const candidates=CORRESPONDENCE.map((_,i)=>i).filter(i=>!this.cycle.includes(i)&&(this.cycle.length||i!==this.book[0]?.i));
-  const i=candidates[Math.floor(Math.random()*candidates.length)];
+  const i=candidates[Math.floor((window.N5Display?.roll?.()??Math.random())*candidates.length)];
   this.choose({i,m:this.game.route,c:this.game.model,ts:Date.now()})
  }
  choose(rec){
@@ -74,7 +74,7 @@ class Mailbox{
   const r=this.current;
   this.cycle.push(r.i);
   this.book=[r,...this.book.filter(x=>x.i!==r.i)];
-  if(!REVIEW)try{localStorage.setItem(this.key,JSON.stringify({book:this.book,cycle:this.cycle}))}catch{this.volatile=true}
+  if(!REVIEW)try{(window.N5Display?.store||localStorage).setItem(this.key,JSON.stringify({book:this.book,cycle:this.cycle}))}catch{this.volatile=true}
   this.count();this.show(false)
  }
  archive(){

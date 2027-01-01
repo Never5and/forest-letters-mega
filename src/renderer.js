@@ -250,7 +250,7 @@ class Forest{
  fit(fixedW=0,fixedH=0){
   let w=fixedW||innerWidth,h=fixedH||innerHeight,q=this.quality;
   if(this.buffers.near)this.prepareCube();
-  let scale=fixedW?1:min([1,1.25,1.75][q],devicePixelRatio,sqrt([930000,1850000,3456000][q]/(w*h)));
+  let scale=fixedW?1:min([1,1.25,1.75][q],window.N5Display.density(undefined,false),sqrt([930000,1850000,3456000][q]/(w*h)));
   scale*=fixedW?1:this.scaleFactor||1;
   w=max(4,round(w*scale/2)*2);h=max(4,round(h*scale/2)*2);
   const temporal=!!(this.eco&&q>0&&!this.nativeCapture);
