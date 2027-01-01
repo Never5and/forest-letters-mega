@@ -59,6 +59,9 @@ class Letter{
    else if(/Intel|SwiftShader|llvmpipe/i.test(gpu))this.quality=1;
    else if(/NVIDIA GeForce RTX|Radeon RX [67]\d\d0/i.test(gpu))this.quality=3
   }
+  if(window.N5Display.best)this.quality=3;
+  else if(window.N5Display.balanced)this.quality=1;
+  else if(window.N5Display.wide&&!window.N5Display.low)this.quality=2;
   selected('gfx',this.quality);
   const r=this.renderer=new Forest(canvas,gl,this.quality);
   const desktop=!mobile&&/NVIDIA|Radeon RX/i.test(gpu)&&(navigator.deviceMemory||8)>=8;
